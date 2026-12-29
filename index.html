@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapa do Censo por setor</title>
+<meta name="claude:search" content="Mapa interativo dos setores censitários do Censo 2022, começando por Campos dos Goytacazes e com os demais municípios do Rio de Janeiro. A pessoa carrega os arquivos do IBGE, troca a variável (renda, água, esgoto, lixo, alfabetização, cor ou raça, entorno) e vê o mapa coroplético mudar, com legenda, detalhe do setor e ranking por bairro.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Spectral:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#eceef6);--soft:light-dark(#5b5f6b,#a5a9ba);--line:light-dark(#d5d8e0,#2f3245);--field:light-dark(#f1f2f6,#191b2a);--acc:light-dark(#1d2bd8,#98a2ff);--on:light-dark(#fff,#0d0e18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;margin:0}
+h1{font-size:32px}h2{font-size:24px;margin-bottom:12px}p{margin:0}
+.wrap{max-width:1240px;margin:auto;padding:16px}
+button,select,input{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:8px 12px;width:100%}
+button{cursor:pointer}button.main{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{font-size:14px;color:var(--soft);display:block}
+.soft{color:var(--soft);font-size:14px}a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;align-items:end}
+#sample{background:var(--acc);color:var(--on);padding:10px 16px;font-size:15px}#sample[hidden]{display:none}
+#stage{position:relative;background:var(--field);height:min(66vh,680px);min-height:360px;margin-top:14px;overflow:hidden}
+#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#legend{position:absolute;left:12px;bottom:12px;background:var(--bg);padding:10px 12px;font-size:13px;max-width:250px;pointer-events:none}
+#legend div{display:flex;gap:8px;align-items:center}#legend i{width:20px;height:14px;flex:none}
+#zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px;width:44px}#zoom button{padding:0;font-size:20px}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 12px;font-size:14px;max-width:260px;border-radius:3px}#tip[hidden]{display:none}
+#any{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}#any[hidden]{display:none}
+#under{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;margin-top:10px}
+@media(max-width:560px){#top,#any{grid-template-columns:minmax(0,1fr)}h1{font-size:28px}}
+</style>
+<div id="sample">Cidade inventada, só para mostrar o app funcionando. <a href="#dados" style="color:inherit">Carregue os arquivos do IBGE</a> para ver Campos dos Goytacazes.</div>
+<main class="wrap">
+<h1 id="title">Mapa do Censo por setor</h1>
+<div id="top" style="margin-top:14px">
+<div><label for="muni">Município</label><select id="muni"></select></div>
+<div><label for="ind">O que mostrar</label><select id="ind"></select></div>
+</div>
+<div id="any" hidden>
+<div><label for="vnum">Variável (código ou palavra)</label><input id="vnum" list="vars" autocomplete="off" placeholder="Ex.: V01318 ou parda"></div>
+<div><label for="vden">Dividir por, em % (opcional)</label><input id="vden" list="vars" autocomplete="off" placeholder="Ex.: V0001"></div>
+<datalist id="vars"></datalist></div>
+<div id="stage"><canvas id="map" aria-label="Mapa dos setores censitários"></canvas>
+<div id="legend"></div><div id="zoom"><button id="zin" aria-label="Aproximar">+</button><button id="zout" aria-label="Afastar">−</button><button id="zfit" aria-label="Enquadrar">⤢</button></div>
+<div id="tip" hidden></div></div>
+<div id="under"><p class="soft" id="note"></p>
+<label style="display:flex;gap:8px;align-items:center">Classes <select id="cls" style="width:auto"><option value="q">mesmo número de setores</option><option value="e">intervalos iguais</option></select></label></div>
+</main>
+<style>
+#rank{display:grid;gap:7px}.r{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 6.5em;gap:12px;align-items:center;font-size:15px}
+.r b{display:block;height:16px;background:var(--acc)}.r span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#rankhead{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:baseline}
+#rankhead button{width:auto}
+</style>
+<section class="wrap"><div id="rankhead"><h2 id="rt">Por bairro</h2><button id="flip">Ver os menores</button></div><div id="rank"></div><p class="soft" id="rn" style="margin-top:10px"></p></section>
+<style>
+#dados{background:var(--field);margin-top:28px}
+#files{display:grid;gap:0;margin:16px 0}.f{display:grid;grid-template-columns:minmax(0,1fr) 5em 9em;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.f a{overflow-wrap:anywhere}.f small{color:var(--soft);display:block;font-size:14px}.ok{color:var(--acc);font-weight:600}
+#drop{border:2px dashed var(--acc);padding:22px 16px;text-align:center;background:var(--bg)}#drop.over{background:var(--field)}
+#pick{position:absolute;opacity:0;width:1px;min-height:1px;height:1px;padding:0}
+#drop label{display:inline-block;background:var(--acc);color:var(--on);padding:12px 20px;font-size:16px;font-weight:600;border-radius:4px;cursor:pointer;margin-bottom:8px}
+#pick:focus-visible+label{outline:3px solid var(--ink);outline-offset:2px}
+#log{margin-top:12px;font-size:15px}#log p{padding:3px 0}#bar{height:6px;background:var(--acc);width:0;margin-top:12px}
+@media(max-width:560px){.f{grid-template-columns:minmax(0,1fr) 7em}.f span:nth-child(2){display:none}.r{grid-template-columns:minmax(0,8em) minmax(0,1fr) 5.5em}}
+</style>
+<section id="dados"><div class="wrap" style="padding-block:28px">
+<h2>Dados do IBGE</h2>
+<p>Baixe os arquivos e solte aqui os .zip, sem descompactar. Para começar bastam a malha e a renda. Use um computador, porque alguns arquivos são grandes.</p>
+<div id="files"></div>
+<div id="drop"><input type="file" id="pick" multiple><label for="pick">Escolher arquivos</label><p class="soft">ou arraste os .zip para cá. Eles são lidos neste navegador e não são enviados a lugar nenhum.</p></div>
+<div id="bar"></div><div id="log" aria-live="polite"></div>
+<button id="clear" style="width:auto;margin-top:14px">Apagar dados deste navegador</button>
+</div></section>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const B='https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/',S=B+'Agregados_por_Setores_Censitarios/',C=S+'Agregados_por_Setor_csv/Agregados_por_setores_';
+// Arquivos sugeridos: [rótulo, para que serve, tamanho, url, variável que prova que foi carregado]
+const FILES=[
+['Malha de setores do RJ','Obrigatória. Traz também população e domicílios','33 MB',S+'malha_com_atributos/setores/shp/UF/RJ/RJ_setores_CD2022.zip','V0001'],
+['Renda do responsável','Média e mediana','9 MB',B+'Agregados_por_Setores_Censitarios_Rendimento_do_Responsavel/Agregados_por_setores_renda_responsavel_BR_20260508_csv.zip','V06004'],
+['Domicílio, parte 1','Total de domicílios. Necessária para as % de saneamento','23 MB',C+'caracteristicas_domicilio1_BR_20261021.zip','V00001'],
+['Domicílio, parte 2','Água, esgoto e lixo','80 MB',C+'caracteristicas_domicilio2_BR_20250417.zip','V00111'],
+['Cor ou raça','','42 MB',C+'cor_ou_raca_BR.zip','V01317'],
+['Alfabetização','','136 MB',C+'alfabetizacao_BR.zip','V00900'],
+['Entorno dos domicílios','Arborização e outras','11 MB',B+'Agregados_por_Setores_Censitarios_Caracteristicas_urbanisticas_do_entorno_dos_domicilios/Agregados_por_Setor_csv/Agregados_por_setores_entorno_domic%c3%adlios_BR.zip','V05000'],
+['Dicionário de dados','Dá nome a todas as variáveis na busca livre','121 KB',S+'dicionario_de_dados_agregados_por_setores_censitarios_20261113.xlsx','#dic']];
+// Indicadores: n = soma do numerador, d = soma do denominador (em %), w = peso para a média por bairro
+const IND=[
+['Renda',[{id:'rm',t:'Renda média do responsável',n:['V06004'],w:'V06001',u:'R$'},{id:'rd',t:'Renda mediana do responsável',n:['V06006'],w:'V06001',u:'R$',norank:1}]],
+['População',[{id:'pop',t:'Moradores',n:['V0001']},{id:'den',t:'Moradores por km²',n:['V0001'],d:['AREA_KM2'],k:1}, {id:'mor',t:'Moradores por domicílio',n:['V0005'],w:'V0007',u:'dec'}]],
+['Saneamento',[{id:'agua',t:'Domicílios com rede geral de água',n:['V00111'],d:['V00001']},{id:'esg',t:'Domicílios com esgoto na rede geral ou pluvial',n:['V00309'],d:['V00001']},{id:'lixo',t:'Domicílios com lixo coletado pelo serviço de limpeza',n:['V00397'],d:['V00001']}]],
+['Alfabetização',[{id:'ana',t:'Pessoas de 15 anos ou mais que não sabem ler',n:['V00901'],d:['V00900','V00901']}]],
+['Cor ou raça',[['br','brancas','V01317'],['pr','pretas','V01318'],['pa','pardas','V01320'],['am','amarelas','V01319'],['ind','indígenas','V01321']].map(([id,a,v])=>({id,t:'Pessoas '+a,n:[v],d:['V0001']}))],
+['Entorno',[{id:'arv',t:'Domicílios com árvore no entorno',n:['V05031','V05032','V05033'],d:['V05000']}]]];
+const RAMP=()=>dark()?['#262b52','#38419a','#5663dc','#8c96ff','#d3d7ff']:['#dfe3fa','#adb6f3','#7480e8','#3a47dc','#10188c'];
+const dark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||(getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
+const css=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
+
+// ---------- estado ----------
+let G=null,cols={},dic={},sample=true,cur='rm',muni='3301009',brk=[],val=null,order=[],view={x:0,y:0,k:1},hover=-1,asc=false,custom={n:'',d:''},paths=new Map();
+const fmt=(v,u)=>!isFinite(v)?'sem dado':u==='R$'?'R$ '+Math.round(v).toLocaleString('pt-BR'):u==='%'?v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':u==='dec'?v.toLocaleString('pt-BR',{maximumFractionDigits:2}):v.toLocaleString('pt-BR',{maximumFractionDigits:v<10?2:0});
+
+// ---------- cidade inventada ----------
+function makeSample(){
+ let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647,N=22,P=[];
+ for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)P.push([i+(R()-.5)*.62,j+(R()-.5)*.62]);
+ const rings=[],id=[],nm=[],ba=[],m=[],c={};const put=(k,v)=>(c[k]??=[]).push(v);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const dx=i-11,dy=j-10,r=Math.hypot(dx,dy*1.15);if(r>9.6+R()*1.6)continue;
+  const q=[j*(N+1)+i,j*(N+1)+i+1,(j+1)*(N+1)+i+1,(j+1)*(N+1)+i].map(a=>P[a]);
+  rings.push([new Float32Array([...q,q[0]].flatMap(p=>[p[0]*.004,p[1]*.004]))]);id.push('0000000'+String(id.length).padStart(8,'0'));m.push('0');
+  ba.push(r<3.5?'Centro':dx>0?(dy>0?'Bairro das Mangueiras':'Bairro do Farol'):(dy>0?'Bairro da Estação':'Bairro do Engenho'));
+  const rich=Math.max(0,1-Math.hypot(dx-2,dy+2)/11)+(R()-.5)*.25,dm=Math.round(140+R()*160),pp=Math.round(dm*(3.3-rich*.7)),bad=R()<.04;
+  put('V0001',pp);put('V0005',pp/dm);put('V0007',dm);put('AREA_KM2',.18+r*.03);put('V06001',dm);put('V06004',bad?NaN:900+rich*rich*6200);put('V06006',bad?NaN:800+rich*rich*4300);
+  const sh=a=>Math.round(dm*Math.min(1,Math.max(.02,a)));put('V00001',dm);put('V00111',sh(.6+rich*.5));put('V00309',sh(.15+rich));put('V00397',sh(.75+rich*.35));
+  const il=Math.round(pp*.8*Math.max(.01,.13-rich*.13));put('V00900',Math.round(pp*.8)-il);put('V00901',il);
+  const w=Math.round(pp*(.25+rich*.4)),pr=Math.round(pp*(.26-rich*.14));put('V01317',w);put('V01318',pr);put('V01319',3);put('V01321',3);put('V01320',pp-w-pr-6);
+  put('V05000',dm);put('V05031',sh(.2));put('V05032',sh(.12+rich*.2));put('V05033',sh(rich*.4));}
+ for(const k in c)c[k]=Float32Array.from(c[k]);
+ return[{id,muni:m,bairro:ba,rings,names:{0:'Cidade inventada'}},c];
+}
+
+// ---------- leitura de .zip em fluxo ----------
+async function entries(blob){
+ const n=blob.size,t=new DataView(await blob.slice(Math.max(0,n-66000)).arrayBuffer());let e=-1;
+ for(let i=t.byteLength-22;i>=0;i--)if(t.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw Error('o arquivo não é um .zip completo; baixe de novo');
+ const cnt=t.getUint16(e+10,true),sz=t.getUint32(e+12,true),off=t.getUint32(e+16,true);if(off===0xffffffff)throw Error('formato de .zip não suportado (ZIP64)');
+ const d=new DataView(await blob.slice(off,off+sz).arrayBuffer()),out=[];
+ for(let i=0,p=0;i<cnt;i++){const f=d.getUint16(p+28,true),x=d.getUint16(p+30,true),k=d.getUint16(p+32,true);
+  let cs=d.getUint32(p+20,true),us=d.getUint32(p+24,true),lo=d.getUint32(p+42,true);
+  for(let q=p+46+f,end=q+x;q+4<=end;){const h=d.getUint16(q,true),l=d.getUint16(q+2,true);if(h===1){let r=q+4;const g=()=>{const v=Number(d.getBigUint64(r,true));r+=8;return v};if(us===0xffffffff)us=g();if(cs===0xffffffff)cs=g();if(lo===0xffffffff)lo=g()}q+=4+l}
+  out.push({name:new TextDecoder().decode(new Uint8Array(d.buffer,p+46,f)),m:d.getUint16(p+10,true),cs,us,lo,blob});p+=46+f+x+k}
+ return out;
+}
+async function stream(e){const h=new DataView(await e.blob.slice(e.lo,e.lo+30).arrayBuffer()),s=e.lo+30+h.getUint16(26,true)+h.getUint16(28,true),b=e.blob.slice(s,s+e.cs);
+ if(e.m===0)return b.stream();if(e.m!==8)throw Error('compressão não suportada em '+e.name);return b.stream().pipeThrough(new DecompressionStream('deflate-raw'))}
+const buf=async e=>new Response(await stream(e)).arrayBuffer();
+const dec=u=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(u)}catch{return new TextDecoder('latin1').decode(u)}};
+const num=s=>{s=s.trim();if(!s)return NaN;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Number(s)};
+const cd=s=>s.replace(/\D/g,'').slice(0,15);
+
+// ---------- malha (shapefile) ----------
+async function readShp(shpE,dbfE){
+ const db=await buf(dbfE),dv=new DataView(db),u=new Uint8Array(db),n=dv.getUint32(4,true),hl=dv.getUint16(8,true),rl=dv.getUint16(10,true),F=[];
+ for(let p=32,o=1;u[p]!==13&&p<hl;p+=32){let nm='';for(let i=0;i<11&&u[p+i];i++)nm+=String.fromCharCode(u[p+i]);F.push({n:nm.toUpperCase(),t:String.fromCharCode(u[p+11]),o,l:u[p+16]});o+=u[p+16]}
+ const get=(i,f)=>f?dec(u.subarray(hl+i*rl+f.o,hl+i*rl+f.o+f.l)).trim():'',fd=k=>F.find(f=>f.n===k);
+ if(!fd('CD_SETOR'))throw Error('esta malha não tem a coluna CD_SETOR; use a malha de setores de 2022');
+ const g={id:[],muni:[],bairro:[],rings:[],names:{}},c={},V=F.filter(f=>/^(V\d{4,5}|AREA_KM2)$/.test(f.n));for(const f of V)c[f.n]=new Float32Array(n).fill(NaN);
+ const sb=await buf(shpE),s=new DataView(sb);let p=100,i=0;
+ while(p<sb.byteLength-8&&i<n){const len=s.getInt32(p+4)*2,a=p+8,ty=s.getInt32(a,true),rs=[];
+  if(ty===5||ty===15||ty===25){const np=s.getInt32(a+36,true),pt=s.getInt32(a+40,true),q=a+44+np*4;
+   for(let r=0;r<np;r++){const b=s.getInt32(a+44+r*4,true),e=r+1<np?s.getInt32(a+48+r*4,true):pt,o=[];let lx=1e9,ly=1e9;
+    for(let j=b;j<e;j++){const x=s.getFloat64(q+j*16,true),y=s.getFloat64(q+j*16+8,true);if(j===b||j===e-1||Math.abs(x-lx)+Math.abs(y-ly)>4e-5){o.push(x+43,y+22);lx=x;ly=y}}
+    if(o.length>=6)rs.push(new Float32Array(o))}}
+  g.rings.push(rs);g.id.push(cd(get(i,fd('CD_SETOR'))));const m=get(i,fd('CD_MUN'))||g.id[i].slice(0,7);g.muni.push(m);g.names[m]??=get(i,fd('NM_MUN'))||m;
+  g.bairro.push(get(i,fd('NM_BAIRRO')).replace(/^\.$/,'')||get(i,fd('NM_DIST'))||'');for(const f of V)c[f.n][i]=num(get(i,f));
+  p=a+len;if(++i%4000===0){bar(i/n);await tick()}}
+ return[g,c];
+}
+// ---------- tabela .csv: só guarda as linhas dos setores da malha ----------
+async function readCsv(st,total,name){
+ const ix=new Map(G.id.map((d,i)=>[d,i])),uf=new Set(G.id.map(d=>d.slice(0,2))),rd=st.getReader(),td=new TextDecoder();
+ let rest=new Uint8Array(0),head=null,ki=-1,sep=';',map=[],out={},hit=0,seen=0,last=performance.now();
+ const line=l=>{if(l[l.length-1]===13)l=l.subarray(0,-1);if(!l.length)return;
+  if(!head){const t=dec(l).replace(/^\uFEFF/,'');sep=t.includes(';')?';':',';head=t.split(sep).map(x=>x.replace(/"/g,'').trim().toUpperCase());ki=head.findIndex(h=>/^(CD_|COD_)?SETOR/.test(h));
+   if(ki<0)throw Error('não achei a coluna do setor; confira se é o arquivo "por setores"');
+   head.forEach((h,i)=>{if(/^V\d{4,5}$/.test(h)){out[h]=new Float32Array(G.id.length).fill(NaN);map.push([i,out[h]])}});if(!map.length)throw Error('não achei variáveis neste arquivo');return}
+  if(ki===0){const o=l[0]===34?1:0;if(!uf.has(String.fromCharCode(l[o],l[o+1])))return}
+  const f=dec(l).split(sep),r=ix.get(cd(f[ki]));if(r===undefined)return;hit++;for(const[i,a]of map)a[r]=num((f[i]||'').replace(/"/g,''))};
+ for(;;){const{done,value}=await rd.read();if(done)break;seen+=value.length;let a=0,b;
+  while((b=value.indexOf(10,a))>=0){let l=value.subarray(a,b);if(rest.length){const j=new Uint8Array(rest.length+l.length);j.set(rest);j.set(l,rest.length);l=j;rest=new Uint8Array(0)}line(l);a=b+1}
+  if(a<value.length){const t=value.subarray(a),j=new Uint8Array(rest.length+t.length);j.set(rest);j.set(t,rest.length);rest=j}
+  if(performance.now()-last>120){bar(total?seen/total:.5);await tick();last=performance.now()}}
+ if(rest.length)line(rest);if(!hit)throw Error('nenhum setor deste arquivo está na malha carregada');
+ return[out,hit];
+}
+// ---------- dicionário .xlsx ----------
+async function readDic(es){
+ const X=async n=>{const e=es.find(e=>e.name===n);return e?new DOMParser().parseFromString(dec(new Uint8Array(await buf(e))),'text/xml'):null},T=e=>[...e.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('');
+ const ss=await X('xl/sharedStrings.xml'),st=ss?[...ss.getElementsByTagNameNS('*','si')].map(T):[],o={};
+ for(const e of es.filter(e=>/^xl\/worksheets\/sheet\d+\.xml$/.test(e.name))){const d=await X(e.name);
+  for(const r of d.getElementsByTagNameNS('*','row')){const v=[...r.getElementsByTagNameNS('*','c')].map(c=>c.getAttribute('t')==='s'?st[+c.textContent]||'':c.getAttribute('t')==='inlineStr'?T(c):c.textContent);
+   const i=v.findIndex(x=>/^V\d{4,5}$/i.test(x.trim()));if(i<0)continue;const t=v.slice(i+1).sort((a,b)=>b.length-a.length)[0];if(t)o[v[i].trim().toUpperCase()]=t.trim()}}
+ return o;
+}
+
+// ---------- guardar no navegador ----------
+const idb=()=>new Promise((y,n)=>{const r=indexedDB.open('censo-setores',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
+const tx=async(mode,f)=>{const d=await idb();return new Promise((y,n)=>{const t=d.transaction('s',mode),r=f(t.objectStore('s'));t.oncomplete=()=>{y(r?.result);d.close()};t.onabort=t.onerror=()=>{n(t.error);d.close()}})};
+const save=(k,v)=>tx('readwrite',s=>s.put(v,k)).catch(()=>say('Não consegui guardar os dados neste navegador. Eles valem até você fechar a página.'));
+
+// ---------- carga ----------
+const tick=()=>new Promise(r=>setTimeout(r)),bar=f=>$('bar').style.width=Math.min(100,f*100)+'%';
+const say=t=>{const p=document.createElement('p');p.textContent=t;$('log').append(p);return p};
+let busy=false;
+async function load(list){
+ if(busy)return;busy=true;$('log').textContent='';
+ const jobs=[],open=async(f,name)=>{const lo=name.toLowerCase();
+  if(lo.endsWith('.csv'))return jobs.push({o:2,name,run:async()=>csv(f.stream(),f.size,name)});
+  if(!/\.(zip|xlsx)$/.test(lo))throw Error('use o .zip baixado do IBGE');
+  const es=await entries(f),shp=es.find(e=>/\.shp$/i.test(e.name));
+  if(shp){const d=es.find(e=>/\.dbf$/i.test(e.name));if(!d)throw Error('falta o .dbf no .zip da malha');return jobs.push({o:1,name,run:()=>mesh(shp,d)})}
+  if(es.some(e=>e.name.startsWith('xl/'))){if(f.size>3e6)throw Error('esta é a versão xlsx da tabela; baixe a versão csv');return jobs.push({o:0,name,run:async()=>{const o=await readDic(es);if(!Object.keys(o).length)throw Error('não achei variáveis no dicionário');dic={...dic,...o};save('dic',dic);return Object.keys(o).length+' variáveis com nome'}})}
+  const cs=es.filter(e=>/\.csv$/i.test(e.name));for(const e of cs)jobs.push({o:2,name,run:async()=>csv(await stream(e),e.us,e.name)});
+  const xs=es.filter(e=>/\.xlsx$/i.test(e.name));if(!cs.length)for(const e of xs)await open(new Blob([await buf(e)]),e.name);
+  if(!cs.length&&!xs.length)throw Error('não achei .shp, .csv nem dicionário dentro do .zip')};
+ for(const f of list)try{await open(f,f.name)}catch(e){say(f.name+': '+e.message)}
+ jobs.sort((a,b)=>a.o-b.o);
+ for(const j of jobs){const p=say(j.name+': lendo…');try{p.textContent=j.name+': '+await j.run()}catch(e){p.textContent=j.name+': '+e.message}bar(0);ui();await tick()}
+ busy=false;$('pick').value='';
+}
+async function mesh(a,b){const[g,c]=await readShp(a,b);G=g;cols=c;sample=false;muni=g.names['3301009']?'3301009':g.muni[0];await tx('readwrite',s=>s.clear()).catch(()=>{});save('geo',g);save('t:malha',c);if(Object.keys(dic).length)save('dic',dic);start();return g.id.length.toLocaleString('pt-BR')+' setores'}
+async function csv(st,n,name){if(sample)throw Error('carregue primeiro a malha de setores');const[o,h]=await readCsv(st,n,name);Object.assign(cols,o);save('t:'+Object.keys(o)[0],o);return Object.keys(o).length+' variáveis em '+h.toLocaleString('pt-BR')+' setores'}
+
+// ---------- indicadores ----------
+const code=s=>(s.trim().toUpperCase().match(/^V\d{4,5}/)||[''])[0];
+const all=()=>IND.flatMap(g=>g[1]);
+function def(){if(cur==='any'){const n=code(custom.n),d=code(custom.d);return{id:'any',t:n?(dic[n]||n)+(d?', em % de '+(dic[d]||d):''):'Escolha uma variável',n:n?[n]:[],d:d?[d]:null}}return all().find(i=>i.id===cur)}
+const has=d=>d.n.length&&[...d.n,...(d.d||[])].every(v=>cols[v]);
+const unit=d=>d.u||(d.d&&!d.k?'%':'');
+// Soma com sigilo: numa soma de várias colunas, "x" conta como zero só se alguma coluna tiver valor. No denominador, qualquer "x" invalida.
+const sum=(vs,i,strict)=>{let s=0,k=0;for(const v of vs){const x=cols[v][i];if(isNaN(x)){if(strict)return NaN}else{s+=x;k++}}return k?s:NaN};
+const calc=(d,i)=>{const n=sum(d.n,i);if(!d.d)return n;const q=sum(d.d,i,true);return q>0?n/q*(d.k||100):NaN};
+function compute(){
+ const d=def();val=new Float32Array(G.id.length).fill(NaN);order=[];for(let i=0;i<G.id.length;i++)if(muni==='*'||G.muni[i]===muni)order.push(i);
+ if(d&&has(d))for(const i of order)val[i]=calc(d,i);
+ const v=order.map(i=>val[i]).filter(isFinite).sort((a,b)=>a-b);
+ brk=!v.length?[]:$('cls').value==='q'?[1,2,3,4].map(k=>v[Math.floor(v.length*k/5)]):[1,2,3,4].map(k=>v[0]+(v[v.length-1]-v[0])*k/5);
+ brk=[...new Set(brk)].filter(b=>b>v[0]);brk.min=v[0];brk.max=v[v.length-1];brk.n=v.length;
+}
+const klass=x=>{let k=0;while(k<brk.length&&x>=brk[k])k++;return k};
+const shade=(k)=>{const r=RAMP(),n=brk.length;return n?r[Math.round(k*4/n)]:r[2]};
+
+// ---------- mapa ----------
+const cv=$('map'),cx=cv.getContext('2d'),COS=Math.cos(22*Math.PI/180);let W=0,H=0,raf=0,colr=null,bbs=[];
+const path=i=>{let p=paths.get(i);if(!p){p=new Path2D;for(const r of G.rings[i]){p.moveTo(r[0]*COS,-r[1]);for(let j=2;j<r.length;j+=2)p.lineTo(r[j]*COS,-r[j+1]);p.closePath()}paths.set(i,p)}return p};
+const box=i=>{if(!bbs[i]){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of G.rings[i])for(let j=0;j<r.length;j+=2){const x=r[j]*COS,y=-r[j+1];if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}bbs[i]=[a,b,c,d]}return bbs[i]};
+function fit(){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of order){const q=box(i);if(q[0]<a)a=q[0];if(q[1]<b)b=q[1];if(q[2]>c)c=q[2];if(q[3]>d)d=q[3]}
+ if(!(c>a))return;const k=Math.min(W/(c-a),H/(d-b))*.92;view={k,x:W/2-(a+c)/2*k,y:H/2-(b+d)/2*k};draw()}
+const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})};
+function paint(){const r=devicePixelRatio||1,k=view.k;cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,W,H);if(!val)return;
+ cx.setTransform(r*k,0,0,r*k,r*view.x,r*view.y);const nk=brk.length+1,fills=Array.from({length:nk},(_,j)=>shade(j)),seam=order.length<6000?.6:.15;
+ cx.lineWidth=seam/k;cx.strokeStyle=colr.bg;
+ for(const i of order){const b=box(i);if(b[2]*k+view.x<0||b[0]*k+view.x>W||b[3]*k+view.y<0||b[1]*k+view.y>H)continue;const p=path(i);cx.fillStyle=isFinite(val[i])?fills[klass(val[i])]:colr.line;cx.fill(p,'evenodd');cx.stroke(p)}
+ if(hover>=0){cx.lineWidth=2.5/k;cx.strokeStyle=colr.ink;cx.stroke(path(hover))}}
+function at(x,y){const X=(x-view.x)/view.k,Y=(y-view.y)/view.k;cx.setTransform(1,0,0,1,0,0);for(const i of order){const b=box(i);if(X>=b[0]&&X<=b[2]&&Y>=b[1]&&Y<=b[3]&&cx.isPointInPath(path(i),X,Y,'evenodd'))return i}return-1}
+function zoomAt(f,x=W/2,y=H/2){view.x=x-(x-view.x)*f;view.y=y-(y-view.y)*f;view.k*=f;draw()}
+function show(x,y){const i=at(x,y);if(i!==hover){hover=i;draw()}const t=$('tip');if(i<0){t.hidden=true;return}const d=def(),p=cols.V0001?.[i];
+ t.innerHTML=`<strong>${esc(fmt(val[i],unit(d)))}</strong><br>${esc(G.bairro[i]||G.names[G.muni[i]])}<br>${isFinite(p)?p.toLocaleString('pt-BR')+' moradores<br>':''}Setor ${esc(G.id[i])}`;
+ t.hidden=false;t.style.left=Math.max(4,Math.min(x+14,W-t.offsetWidth-4))+'px';t.style.top=Math.max(4,y+t.offsetHeight+18>H?y-t.offsetHeight-12:y+16)+'px'}
+const pts=new Map();
+const pos=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e))};
+cv.onpointermove=e=>{const p=pos(e),o=pts.get(e.pointerId);if(!o)return show(...p);
+ if(pts.size===1){view.x+=p[0]-o[0];view.y+=p[1]-o[1];$('tip').hidden=true;draw()}
+ else{const q=[...pts].find(([id])=>id!==e.pointerId)[1],a=Math.hypot(o[0]-q[0],o[1]-q[1]),b=Math.hypot(p[0]-q[0],p[1]-q[1]);if(a>5)zoomAt(b/a,q[0],q[1])}pts.set(e.pointerId,p)};
+cv.onpointerup=e=>{pts.delete(e.pointerId);show(...pos(e))};cv.onpointercancel=e=>pts.delete(e.pointerId);
+cv.onpointerleave=e=>{if(!pts.size&&e.pointerType==='mouse'){hover=-1;$('tip').hidden=true;draw()}};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),...pos(e))},{passive:false});
+$('zin').onclick=()=>zoomAt(1.5);$('zout').onclick=()=>zoomAt(1/1.5);$('zfit').onclick=fit;
+const theme=()=>{colr={bg:css('--bg'),ink:css('--ink'),line:css('--line')}};
+const ro=new ResizeObserver(()=>{const r=devicePixelRatio||1,first=!W;W=$('stage').clientWidth;H=$('stage').clientHeight;cv.width=W*r;cv.height=H*r;first?fit():draw()});
+
+// ---------- tela ----------
+function ui(){
+ $('sample').hidden=!sample;$('any').hidden=cur!=='any';
+ $('muni').innerHTML=(sample?'':'<option value="*">Todo o estado</option>')+Object.entries(G.names).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR')).map(([c,n])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('');$('muni').value=muni;
+ $('ind').innerHTML=IND.map(([g,l])=>`<optgroup label="${g}">${l.map(i=>`<option value="${i.id}">${i.t}${has(i)?'':' (falta arquivo)'}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Outras"><option value="any">Qualquer variável carregada…</option></optgroup>';$('ind').value=cur;
+ $('vars').innerHTML=Object.keys(cols).filter(k=>k[0]==='V').sort().map(k=>`<option value="${esc(k+(dic[k]?' '+dic[k]:''))}">`).join('');
+ $('files').innerHTML=FILES.map(([t,w,s,u,v])=>`<div class="f"><span><a href="${u}" target="_blank" rel="noopener">${t}</a>${w?`<small>${w}</small>`:''}</span><span>${s}</span>${(v==='#dic'?Object.keys(dic).length:!sample&&cols[v])?'<span class="ok">Carregado</span>':'<span class="soft">Falta carregar</span>'}</div>`).join('');
+ refresh();
+}
+function refresh(){
+ compute();const d=def(),u=unit(d),ok=has(d);
+ $('title').textContent=d.t+(cur==='any'&&!d.n.length?'':(muni==='*'?', Rio de Janeiro':', '+(G.names[muni]||'')));
+ const R=[brk.min,...brk,brk.max];
+ $('legend').innerHTML=!ok?(cur==='any'?'Digite uma variável acima.':'Este indicador precisa de um arquivo que ainda não foi carregado.'):(brk.n?Array.from({length:brk.length+1},(_,k)=>`<div><i style="background:${shade(k)}"></i>${fmt(R[k],u)} a ${fmt(R[k+1],u)}</div>`).join(''):'')+(brk.n<order.length?`<div><i style="background:var(--line)"></i>sem dado (${(order.length-brk.n).toLocaleString('pt-BR')})</div>`:'');
+ $('note').textContent=`${order.length.toLocaleString('pt-BR')} setores. `+(d.u==='R$'?'Renda do responsável com rendimento, em reais de 2022; não é renda per capita. ':'')+'O IBGE omite valores de setores muito pequenos e contagens de 1 ou 2.';
+ rank(d,u,ok);theme();draw();
+}
+function rank(d,u,ok){
+ const by=muni==='*'?i=>G.names[G.muni[i]]:i=>G.bairro[i]||'Sem bairro definido',g={};$('rt').textContent=muni==='*'?'Por município':'Por bairro ou distrito';
+ if(!ok||d.norank||cur==='any'&&!d.d){$('rank').textContent='';$('flip').hidden=true;$('rn').textContent=!ok?'':d.norank?'Mediana não pode ser somada entre setores, então não há ranking para ela.':'Escolha também um divisor para comparar bairros.';return}
+ if(d.w&&!cols[d.w])return;$('flip').hidden=false;
+ for(const i of order){const e=g[by(i)]??={a:0,b:0,n:0};if(d.w){const w=cols[d.w][i];if(isFinite(val[i])&&w>0){e.a+=val[i]*w;e.b+=w;e.n++}}else if(d.d){if(isFinite(val[i])){e.a+=sum(d.n,i);e.b+=sum(d.d,i,true);e.n++}}else if(isFinite(val[i])){e.a+=val[i];e.b=1;e.n++}}
+ const L=Object.entries(g).filter(x=>x[1].n).map(([t,e])=>[t,e.a/e.b*(d.d?(d.k||100):1)]).sort((a,b)=>asc?a[1]-b[1]:b[1]-a[1]),mx=Math.max(...L.map(l=>l[1]));
+ $('flip').textContent=asc?'Ver os maiores':'Ver os menores';
+ $('rank').innerHTML=L.slice(0,12).map(([t,v])=>`<div class="r"><span>${esc(t)}</span><span><b style="width:${mx?v/mx*100:0}%"></b></span><span>${fmt(v,u)}</span></div>`).join('');
+ $('rn').textContent=(L.length>12?`Mostrando 12 de ${L.length}. `:'')+(d.w==='V06001'?'Média dos setores ponderada pelo número de responsáveis.':'')+(d.d?'Soma só os setores com dado divulgado.':'');
+}
+function start(){paths=new Map;bbs=[];hover=-1;ui();fit()}
+$('muni').onchange=e=>{muni=e.target.value;hover=-1;$('tip').hidden=true;refresh();fit()};
+$('ind').onchange=e=>{cur=e.target.value;$('any').hidden=cur!=='any';refresh()};
+$('cls').onchange=refresh;$('flip').onclick=()=>{asc=!asc;refresh()};
+for(const[i,k]of[['vnum','n'],['vden','d']])$(i).oninput=e=>{custom[k]=e.target.value;refresh()};
+$('pick').onchange=e=>load([...e.target.files]);
+const dz=$('drop');addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});addEventListener('dragleave',()=>dz.classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');load([...e.dataTransfer.files])});
+$('clear').onclick=async()=>{if(busy)return;await tx('readwrite',s=>s.clear()).catch(()=>{});dic={};reset();$('log').textContent='';say('Dados apagados.')};
+function reset(){[G,cols]=makeSample();sample=true;muni='0';start()}
+new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',refresh);
+reset();ro.observe($('stage'));
+(async()=>{try{const ks=await tx('readonly',s=>s.getAllKeys()),vs=await tx('readonly',s=>s.getAll()),o=Object.fromEntries(ks.map((k,i)=>[k,vs[i]]));if(!o.geo||busy)return;
+ G=o.geo;cols={};for(const k in o)if(k.startsWith('t:'))Object.assign(cols,o[k]);dic=o.dic||{};sample=false;muni=G.names['3301009']?'3301009':G.muni[0];start()}catch{}})();
+}
+</script></body></html>
