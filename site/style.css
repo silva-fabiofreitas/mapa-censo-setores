@@ -67,8 +67,8 @@ input::placeholder{color:var(--muted);font-weight:400}
 .seg button[aria-pressed=true]:focus-visible{outline-color:var(--on-caneta)}
 
 /* resumo */
-main{padding-block:28px 56px}
-#mapa,#relacoes,#prioridades,#dados{display:grid;gap:28px}
+main{padding-block:28px 56px;min-height:calc(100vh - 160px)}
+#mapa,#relacoes,#prioridades,#dados,#sobre{display:grid;gap:28px}
 .cartao{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 24px}
 .resumo{display:grid;grid-template-columns:minmax(0,1.9fr) repeat(3,minmax(0,1fr));gap:16px}
 .kpi{display:flex;flex-direction:column;gap:6px;padding:24px 20px}
@@ -229,20 +229,60 @@ h3{margin:0 0 8px;font-size:15px;font-weight:700}
 .tab button{font:inherit;font-weight:600;min-height:32px;padding:0;border:0;background:none;color:var(--s-mun);text-decoration:underline;cursor:pointer}
 
 /* dados e notas */
-#dados .cartao{display:grid;gap:16px}
-#dados ul{margin:0;padding-left:20px;display:grid;gap:8px;max-width:75ch;color:var(--ink-2)}
-#dados p{max-width:75ch;color:var(--ink-2)}
+#dados .cartao,#sobre .cartao{display:grid;gap:16px}
+#dados ul,#sobre ul{margin:0;padding-left:20px;display:grid;gap:8px;max-width:75ch;color:var(--ink-2)}
+#dados p,#sobre p:not(.rotulo){max-width:75ch;color:var(--ink-2)}
 code{font-size:13px;padding:2px 6px;border-radius:4px;background:var(--surface-2)}
-.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--grid);font-weight:500}
-.f small{display:block;font-size:13px;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
-.sit{font-size:13px;font-weight:600;color:var(--muted);text-align:right}
-.sit.ok{color:var(--s-mun)}.sit.erro{color:var(--bad)}
+#dados h3{margin:8px 0 -8px}
+#dados .tab table{min-width:560px}
+#dados .tab code{white-space:nowrap}
+
+/* sobre */
+#sobre h2{font-size:24px;letter-spacing:-.01em}
+#sobre .lead{font-size:18px;line-height:1.5;color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+a.btn,a.btn:hover{color:var(--ink);text-decoration:none}
+#sobre .cartao{padding:32px;align-content:start}
+#sobre .s-proj{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 56px;align-items:center}
+.s-proj>div{display:grid;gap:16px}
+.atalhos{display:grid}
+.atalhos a{display:flex;gap:16px;align-items:center;padding:14px 12px;border-top:1px solid var(--grid);color:var(--ink-2);text-decoration:none;transition:background-color .2s}
+.atalhos a:first-child{border-top:0}
+.atalhos a:hover{background:var(--accent-wash);color:var(--ink-2)}
+.atalhos .ic{width:22px;height:22px;color:var(--s-mun)}
+.atalhos b{display:block;color:var(--s-mun)}
+#sobre .s-autor{grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:0;padding:0;overflow:hidden;align-content:stretch}
+.s-autor img{display:block;width:100%;height:100%;object-fit:cover;object-position:55% 40%}
+.s-autor>div{display:grid;gap:20px;padding:36px 40px;align-content:center}
+.s-autor .rotulo{margin-bottom:-14px}
+#sobre .s-autor h2{font-size:32px;line-height:1.15;letter-spacing:-.02em}
+.s-autor dl{margin:0;display:grid}
+.s-autor dl div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px 16px;padding:12px 0;border-top:1px solid var(--grid)}
+.s-autor dt{font-weight:600}.s-autor dd{margin:0;color:var(--ink-2)}
+.duas-s{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:inherit}
+#sobre .duas-s .cartao{grid-template-rows:auto 1fr auto}
+#citacao{overflow-wrap:anywhere}
+
+/* rodapé */
+.rodape{background:var(--header);color:var(--header-text);font-size:14px}
+.rodape .wrap{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,1fr));gap:32px 40px;padding-block:44px 24px}
+.rodape :focus-visible{outline-color:#fff}
+.r-marca{display:flex;gap:16px;align-items:flex-start}
+.r-marca svg{flex:none}
+.r-marca strong{font-size:16px;color:#fff}
+.r-marca p{margin-top:6px;max-width:38ch}
+.rodape nav{display:flex;flex-direction:column;align-items:flex-start}
+.rodape h2{font-size:14px;font-weight:600;color:#fff;margin-bottom:6px}
+.rodape a{display:inline-flex;align-items:center;min-height:36px;color:var(--header-text);text-decoration:none}
+.rodape a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.rodape a[aria-current]{color:#fff;font-weight:600}
+.r-fim{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;padding-top:20px;border-top:1px solid var(--header-line);font-size:13px}
 
 /* transições */
 html{scroll-behavior:smooth}
 @keyframes entrar{from{opacity:0;transform:translateY(8px)}}
 @keyframes clarear{from{opacity:0}}
-#mapa,#relacoes,#prioridades,#dados{animation:entrar .4s cubic-bezier(.22,.8,.3,1)}
+#mapa,#relacoes,#prioridades,#dados,#sobre{animation:entrar .4s cubic-bezier(.22,.8,.3,1)}
 #any,#dica,#tip,#vazio,#distrib{animation:clarear .2s ease-out}
 .seg button,.btn,.abas a,.r,.c-lin,.h-col,#zoom button,#quads button,#matriz button,#pares button,select,input,summary{transition:background-color .2s,color .2s,border-color .2s,outline-color .2s}
 
@@ -253,6 +293,10 @@ html{scroll-behavior:smooth}
   .duas{grid-template-columns:minmax(0,1fr)}
   .paineis{grid-template-columns:minmax(0,1fr)}
   #stage{flex:none}
+  #sobre .s-proj,.duas-s{grid-template-columns:minmax(0,1fr)}
+  #sobre .s-autor{grid-template-columns:minmax(0,280px) minmax(0,1fr)}.s-autor>div{padding:28px}
+  .s-autor dl div{grid-template-columns:minmax(0,1fr)}
+  .rodape .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}.r-marca{grid-column:1/-1}
 }
 @media(max-width:700px){
   .wrap{padding-inline:16px}
@@ -274,6 +318,10 @@ html{scroll-behavior:smooth}
   .c-lin{grid-template-columns:minmax(0,6.5em) minmax(0,1fr) 5em;gap:8px;padding-inline:0}
   .kpi strong{font-size:26px}.foco strong{font-size:46px}
   .cartao{padding:18px 16px}
-  main{padding-block:16px 40px}#mapa,#relacoes,#prioridades,#dados,#distrib{gap:16px}#cxordem{align-self:stretch}
+  #sobre .cartao{padding:20px 16px}#sobre .lead{font-size:17px}
+  #sobre .s-autor{grid-template-columns:minmax(0,1fr);padding:0}.s-autor img{height:340px}.s-autor>div{padding:24px 16px}
+  #sobre .s-autor h2{font-size:28px}
+  .rodape .wrap{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 16px;padding-block:32px 20px}.rodape a{min-height:44px}
+  main{padding-block:16px 40px}#mapa,#relacoes,#prioridades,#dados,#sobre,#distrib{gap:16px}#cxordem{align-self:stretch}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}

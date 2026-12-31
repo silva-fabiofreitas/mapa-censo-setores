@@ -127,46 +127,121 @@
 </section>
 </div>
 <div id="dados" hidden>
-<section class="cartao"><h2>Como ler</h2><ul>
-<li>Cada polígono é a soma de um setor censitário, não um domicílio.</li>
-<li>A renda é a do responsável pelo domicílio com rendimento, não a renda per capita.</li>
-<li>O indicador principal de esgoto conta a rede geral ou pluvial e a fossa ligada à rede. A fossa séptica sem ligação aparece em um indicador à parte, porque em área rural ela pode ser adequada.</li>
-<li>Na aba Prioridades, um setor entra só se atender a todos os critérios marcados. Os cortes de renda usam todos os setores com dado do estado ou do município, cada setor contando uma vez. Os domicílios sem serviço são o total do setor menos os atendidos.</li>
-<li>Na aba Relações, os grupos são separados pela mediana do recorte. Em água, esgoto e lixo, o corte é de no máximo 90% dos domicílios, para um setor com 98% de cobertura não entrar em “menos”.</li>
-<li>A correlação de Spearman compara a ordem dos setores, não os valores, e por isso não é distorcida por rendas muito altas. Cada par usa os setores com os dois valores, e com menos de 30 setores ela não é calculada.</li>
-<li>No histograma e nas caixas, cada setor conta uma vez. No resumo e no ranking, os setores maiores pesam mais. Por isso o setor do meio pode ser diferente do valor do município.</li>
-<li>Estar na rede não significa que o esgoto é tratado. O IBGE junta a rede de esgoto e a pluvial, de água da chuva, que pode desaguar direto em rio ou mar. A informação é declarada pelo morador.</li>
-<li>“Favelas e comunidades urbanas” e “urbano ou rural” seguem a classificação do IBGE para cada setor.</li>
-<li>O IBGE omite valores por sigilo ou por não existirem. Eles aparecem em cinza, como “sem dado”, nunca como zero.</li>
-<li>O valor do município e o do estado reúnem só os setores com dado divulgado, por isso podem diferir um pouco dos totais oficiais.</li>
+<section class="cartao" aria-labelledby="nf"><h2 id="nf">Fontes dos dados</h2>
+<p>Todos os dados são do IBGE, <a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/" target="_blank" rel="noopener">Censo Demográfico 2022</a>, resultados por setor censitário. Os links abrem as pastas oficiais de download. O IBGE pode acrescentar a data de atualização ao nome do arquivo.</p>
+<div class="tab"><table><thead><tr><th scope="col" class="tx">O que traz</th><th scope="col" class="tx">Pasta no IBGE</th><th scope="col" class="tx">Nome do arquivo começa com</th></tr></thead><tbody>
+<tr><th scope="row" class="tx">Malha: contornos dos setores, moradores, área, bairro, urbano ou rural, favelas</th><td class="tx"><a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/malha_com_atributos/setores/gpkg/UF/RJ/" target="_blank" rel="noopener">Malha com atributos, RJ</a></td><td class="tx"><code>RJ_setores_CD2022</code></td></tr>
+<tr><th scope="row" class="tx">Renda do responsável</th><td class="tx"><a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Rendimento_do_Responsavel/" target="_blank" rel="noopener">Rendimento do responsável</a></td><td class="tx"><code>Agregados_por_setores_renda_responsavel</code></td></tr>
+<tr><th scope="row" class="tx">Total de domicílios</th><td class="tx"><a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/" target="_blank" rel="noopener">Agregados por setor</a></td><td class="tx"><code>Agregados_por_setores_caracteristicas_domicilio1</code></td></tr>
+<tr><th scope="row" class="tx">Água, esgoto e lixo</th><td class="tx"><a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/" target="_blank" rel="noopener">Agregados por setor</a></td><td class="tx"><code>Agregados_por_setores_caracteristicas_domicilio2</code></td></tr>
+<tr><th scope="row" class="tx">Alfabetização</th><td class="tx"><a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/" target="_blank" rel="noopener">Agregados por setor</a></td><td class="tx"><code>Agregados_por_setores_alfabetizacao</code></td></tr>
+<tr><th scope="row" class="tx">Cor ou raça</th><td class="tx"><a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/Agregados_por_Setor_csv/" target="_blank" rel="noopener">Agregados por setor</a></td><td class="tx"><code>Agregados_por_setores_cor_ou_raca</code></td></tr>
+<tr><th scope="row" class="tx">Dicionário de dados: nome de cada variável</th><td class="tx"><a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios/" target="_blank" rel="noopener">Agregados por setores censitários</a></td><td class="tx"><code>dicionario_de_dados_agregados_por_setores_censitarios</code></td></tr>
+<tr><th scope="row" class="tx">Dicionário de dados da renda</th><td class="tx"><a href="https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/Agregados_por_Setores_Censitarios_Rendimento_do_Responsavel/" target="_blank" rel="noopener">Rendimento do responsável</a></td><td class="tx"><code>dicionario_de_dados_renda_responsavel</code></td></tr>
+</tbody></table></div>
+</section>
+<section class="cartao" aria-labelledby="nv"><h2 id="nv">Indicadores e variáveis</h2>
+<p>Os códigos são os do IBGE. “Domicílios” são os particulares permanentes ocupados.</p>
+<h3>Como cada indicador é calculado</h3>
+<div class="tab" id="nind"></div>
+<h3>O que significa cada variável</h3>
+<div class="tab" id="nvar"></div>
+</section>
+<section class="cartao" aria-labelledby="nc"><h2 id="nc">Critérios aplicados</h2>
+<h3>Valores omitidos pelo IBGE</h3><ul>
+<li>O IBGE omite valores por sigilo ou por não existirem. O setor aparece em cinza, como “sem dado”, nunca como zero.</li>
+<li>Quando o indicador soma variáveis, como no esgoto, basta uma delas ter valor: a omitida conta como zero, porque o IBGE omite contagens de 1 ou 2. No divisor, todas precisam ter valor.</li>
+</ul>
+<h3>Filtro de setores</h3><ul>
+<li>“Urbano” e “rural” seguem a situação do setor no IBGE.</li>
+<li>“Favelas e comunidades” são os setores a que o IBGE dá o nome de uma favela ou comunidade urbana.</li>
+</ul>
+<h3>Mapa, resumo e ranking</h3><ul>
+<li>As cores dividem os setores em até cinco classes: com o mesmo número de setores ou com intervalos iguais.</li>
+<li>O valor do município, do bairro e do estado reúne só os setores com dado. A forma de reunir está na tabela de indicadores.</li>
+<li>Setores sem bairro definido aparecem pelo distrito.</li>
+<li>Territórios com menos de 10 setores com dado recebem um aviso.</li>
+</ul>
+<h3>Histograma e caixas</h3><ul>
+<li>Cada setor conta uma vez, seja grande ou pequeno. Por isso o setor do meio pode ser diferente do valor do município.</li>
+<li>A caixa vai de 25% a 75% dos setores, o traço é a mediana e a linha fina vai de 5% a 95%. Grupos com menos de 10 setores aparecem como pontos.</li>
+<li>No histograma, quando há valores muito distantes, a última barra reúne o 1% mais alto, com o rótulo “ou mais”.</li>
+</ul>
+<h3>Relações</h3><ul>
+<li>A correlação é a de Spearman, que compara a ordem dos setores e não os valores. Por isso ela não é distorcida por rendas muito altas.</li>
+<li>Cada par usa os setores com os dois valores. Com menos de 30, a correlação não é calculada.</li>
+<li>Sem contar o sinal, ela é “quase nenhuma” abaixo de 0,1, “fraca” de 0,1 a 0,3, “moderada” de 0,3 a 0,6 e “forte” a partir de 0,6.</li>
+<li>Os grupos “mais” e “menos” são separados pela mediana dos setores mostrados. Em água, esgoto e lixo, o corte é de no máximo 90%, para um setor com 98% de cobertura não entrar em “menos”.</li>
+</ul>
+<h3>Prioridades</h3><ul>
+<li>Um setor entra só se atender a todos os critérios marcados. A tela abre com renda entre os 25% menores do estado e menos de 50% dos domicílios com esgoto na rede. Os cortes podem ser mudados.</li>
+<li>O corte de renda usa todos os setores com dado do estado ou do município, mesmo com um filtro ligado. Cada setor conta uma vez.</li>
+<li>Se falta dado em um critério e o setor atende aos demais, ele fica fora da lista e é contado à parte.</li>
+<li>Domicílios sem o serviço são o total do setor menos os atendidos. A lista começa pelos setores com mais domicílios nessa situação.</li>
+</ul>
+</section>
+<section class="cartao" aria-labelledby="nl"><h2 id="nl">Cuidados ao interpretar</h2><ul>
+<li>O dado resume um setor censitário inteiro. Não descreve cada domicílio nem cada pessoa.</li>
+<li>A renda é a do responsável pelo domicílio com rendimento, em reais de 2022. Não é renda per capita.</li>
+<li>Estar na rede não significa que o esgoto é tratado. O IBGE junta a rede de esgoto e a pluvial, de água da chuva, que pode desaguar direto em rio ou mar.</li>
+<li>A fossa séptica sem ligação com a rede aparece em um indicador à parte, porque em área rural ela pode ser adequada.</li>
+<li>As informações são declaradas pelo morador.</li>
+<li>Como há valores omitidos, os totais podem diferir um pouco dos divulgados pelo IBGE.</li>
 </ul></section>
-<section class="cartao"><h2>Dados carregados</h2>
-<p>A página lê os arquivos comprimidos que o comando <code>censo-setores</code> grava em <code id="pasta"></code>. Os do município são baixados quando você o escolhe. Para atualizar, rode o comando e recarregue a página.</p>
-<div id="files"></div></section>
+</div>
+<div id="sobre" hidden>
+<section class="cartao s-proj" aria-labelledby="sbp"><div>
+<h2 id="sbp">O Censo 2022 visto de perto</h2>
+<p class="lead">Este site mostra os resultados do Censo 2022 por setor censitário, a pequena área que o IBGE usa para organizar a coleta, em todos os municípios do estado do Rio de Janeiro.</p>
+<p>Ele ajuda gestores públicos, pesquisadores e moradores a ver diferenças que a média do município esconde.</p></div>
+<nav class="atalhos" aria-label="O que dá para fazer">
+<a href="#ver-mapa"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg><span><b>Mapa</b>Renda, população, saneamento e outros indicadores em cada setor</span></a>
+<a href="#ver-relacoes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="18.5" cy="5.5" r="1.5"/><circle cx="11.5" cy="11.5" r="1.5"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="17.5" cy="14.5" r="1.5"/></svg><span><b>Relações</b>Como os indicadores variam juntos</span></a>
+<a href="#ver-prioridades"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/></svg><span><b>Prioridades</b>Setores que atendem aos critérios que você escolher, com lista para baixar</span></a>
+</nav>
+</section>
+<section class="cartao s-autor" aria-labelledby="sbq">
+<img src="fabio-freitas.jpg" width="560" height="700" alt="Foto de Fábio Freitas da Silva">
+<div><p class="rotulo">Quem desenvolveu</p><h2 id="sbq">Fábio Freitas da Silva</h2>
+<p class="lead">Trabalha com inteligência artificial, ciência de dados e geoprocessamento aplicados à pesquisa e à tomada de decisão.</p>
+<dl>
+<div><dt>Formação</dt><dd>Doutor em Planejamento Regional e Gestão da Cidade e mestre em Engenharia de Produção pela Universidade Candido Mendes (UCAM)</dd></div>
+<div><dt>Atuação</dt><dd>Professor e orientador de mestrado e doutorado na UCAM. Consultor do Instituto ECOA/PUC-Rio em projetos de ciência de dados para o setor de óleo e gás</dd></div>
+<div><dt>Produção</dt><dd>Mais de 40 trabalhos em periódicos e congressos. Participou do desenvolvimento do Ururau, primeiro software brasileiro de código aberto para simulação a eventos discretos</dd></div>
+</dl>
+<div class="links"><a class="btn" href="https://lattes.cnpq.br/9219820797908414" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 3 9 3 12 0"/><path d="M22 10v6"/></svg>Currículo Lattes</a><a class="btn" href="https://www.linkedin.com/in/f%C3%A1bio-freitas-60129a9a" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z"/><path d="M2 9h4v12H2z"/><circle cx="4" cy="4" r="2"/></svg>LinkedIn</a></div></div>
+</section>
+<div class="duas-s">
+<section class="cartao" aria-labelledby="sbc"><h2 id="sbc">Como citar</h2>
+<p id="citacao">SILVA, Fábio Freitas da. <b>Mapa do Censo 2022 por setor</b>. [S. l.], 2026. Disponível em: https://censo.cidade-em-mapas.com.br/. Acesso em: <span id="acesso"></span>.</p>
+<div class="links"><button type="button" class="btn" id="copiar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/></svg>Copiar referência</button><span class="nota" id="copiado" role="status"></span></div>
+</section>
+<section class="cartao" aria-labelledby="sbf"><h2 id="sbf">Dados e código abertos</h2>
+<p>É um projeto independente, feito com dados públicos do IBGE e sem vínculo com o instituto. As fontes e os limites estão em <a href="#ver-dados">Dados e notas</a>.</p>
+<div class="links"><a class="btn" href="https://github.com/silva-fabiofreitas/mapa-censo-setores" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Código no GitHub</a></div>
+</section>
+</div>
 </div>
 </main>
+<footer class="rodape"><div class="wrap">
+<div class="r-marca"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><path fill="#bfe3ec" d="M2 4 14 2l3 13-15 3z"/><path fill="#4aa8c2" d="m16 2 18 3-2 11-13-1z"/><path fill="#7dc0d2" d="m2 20 15-3 2 8-7 9-9-2z"/><path fill="#fff" d="m19 17 13 1 1 14-18 2 6-9z"/></svg><div><strong>Mapa do Censo 2022 por setor</strong><p>Indicadores dos setores censitários do estado do Rio de Janeiro, para apoiar pesquisa e políticas públicas.</p></div></div>
+<nav aria-label="Rodapé: explorar"><h2>Explorar</h2><a href="#ver-mapa">Mapa</a><a href="#ver-relacoes">Relações</a><a href="#ver-prioridades">Prioridades</a></nav>
+<nav aria-label="Rodapé: projeto"><h2>Projeto</h2><a href="#ver-sobre">Sobre</a><a href="#ver-dados">Dados e notas</a><a href="https://github.com/silva-fabiofreitas/mapa-censo-setores" target="_blank" rel="noopener">Código no GitHub</a></nav>
+<nav aria-label="Rodapé: autor"><h2>Autor</h2><a href="https://lattes.cnpq.br/9219820797908414" target="_blank" rel="noopener">Currículo Lattes</a><a href="https://www.linkedin.com/in/f%C3%A1bio-freitas-60129a9a" target="_blank" rel="noopener">LinkedIn</a></nav>
+<div class="r-fim"><p>Desenvolvido por Fábio Freitas da Silva</p><p>Fonte: IBGE, Censo Demográfico 2022. Projeto sem vínculo com o IBGE.</p></div>
+</div></footer>
 <script src="graficos.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Pasta gerada pelo comando censo-setores. Para ver só um município: ?codigo=3301009
 const COD=(new URLSearchParams(location.search).get('codigo')||'33').replace(/\D/g,''),PASTA=`data/processed/${COD}/`,BASE='../'+PASTA;
-// Lidos ao abrir a página: [arquivo, rótulo, para que serve]
+// Lidos ao abrir a página: malha simplificada, variáveis dos indicadores e nomes das variáveis
 const MALHA='geral/malha.geojson.gz',RESUMO='geral/resumo.csv.gz',DIC='geral/dicionario.csv.gz';
-const GERAL=[
-[MALHA,'Malha simplificada','Obrigatória. Contornos de todos os setores'],
-[RESUMO,'Variáveis dos indicadores','População, renda, saneamento e outras'],
-[DIC,'Dicionário de dados','Dá nome às variáveis na busca livre']];
 // Lidos por município: a malha quando ele é escolhido, os temas só para "Qualquer variável"
 const DETALHE='malha.geojson.gz';
-const TEMAS=[
-['renda.csv.gz','Renda do responsável'],
-['cor_ou_raca.csv.gz','Cor ou raça'],
-['domicilio1.csv.gz','Domicílio, parte 1'],
-['domicilio2.csv.gz','Domicílio, parte 2'],
-['alfabetizacao.csv.gz','Alfabetização'],
-['entorno.csv.gz','Entorno dos domicílios']];
-const situ={}; // arquivo -> situação mostrada na lista
+const TEMAS=['renda','cor_ou_raca','domicilio1','domicilio2','alfabetizacao','entorno'].map(t=>t+'.csv.gz');
+const situ={}; // arquivo -> situação da leitura
 // Indicadores: n = soma do numerador, d = soma do denominador (em %), w = peso para a média por bairro
 const IND=[
 ['Renda',[{id:'rm',t:'Renda média do responsável',n:['V06004'],w:'V06001',u:'R$'},{id:'rd',t:'Renda mediana do responsável',n:['V06006'],w:'V06001',u:'R$',norank:1}]],
@@ -237,12 +312,12 @@ async function ler(f){
  const b=await res.blob(),h=new Uint8Array(await b.slice(0,2).arrayBuffer());
  return h[0]===31&&h[1]===139?new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text():b.text();
 }
-// Lê um arquivo e anota a situação dele na lista; devolve se deu certo.
+// Lê um arquivo e anota a situação dele; devolve se deu certo.
 async function passo(f,usar){
- situ[f]='Carregando…';files();
+ situ[f]='Carregando…';
  try{const t=await ler(f);if(t===null)situ[f]='Não processado';else{await usar(t);situ[f]='Carregado'}}
  catch(e){console.error(f,e);situ[f]='Erro: '+e.message}
- bar(0);files();return situ[f]==='Carregado';
+ bar(0);return situ[f]==='Carregado';
 }
 async function load(){
  if(location.protocol==='file:')return status('Aberta direto do disco, a página não consegue ler os dados. Na raiz do repositório, rode "uv run python -m http.server 8000 --bind 127.0.0.1" e abra http://localhost:8000/site/',true);
@@ -251,14 +326,14 @@ async function load(){
   return status(`Não consegui ler ${PASTA}${MALHA} (${situ[MALHA]}). Rode "uv run censo-setores${COD==='33'?'':' --codigo '+COD}" e recarregue a página.`,true);
  const m=Object.keys(G.names);muni=m.length>1?'*':m[0];start();
  status('Carregando os indicadores…');
- await passo(RESUMO,async t=>Object.assign(cols,await readCsv(t,index(G.id))));
+ const leu=await passo(RESUMO,async t=>Object.assign(cols,await readCsv(t,index(G.id))));
  await passo(DIC,t=>{dic=readDic(t)});
- status('');ui();detail();
+ ui();await detail();if(!leu)status(`Não consegui ler os indicadores (${situ[RESUMO]}). Recarregue a página.`,true);
 }
 // Troca os contornos simplificados pelos detalhados do município escolhido.
 const redo=()=>{for(const i of fine.keys()){paths.delete(i);delete bbs[i]}};
 async function detail(){
- redo();fine=new Map();ext={};loc=new Map();temas=null;status('');const m=muni;files();if(m==='*')return vars();
+ redo();fine=new Map();ext={};loc=new Map();temas=null;status('');const m=muni;if(m==='*')return vars();
  const nm=G.names[m];status(`Carregando os contornos de ${nm}…`);let g,c;
  const ok=await passo(m+'/'+DETALHE,async t=>{[g,c]=await readGeo(t)});if(muni!==m)return;
  if(ok){const ix=index(G.id);g.id.forEach((d,j)=>{const i=ix.get(d);if(i!==undefined){fine.set(i,g.rings[j]);loc.set(i,j)}});ext=c;temas=index(g.id);redo();draw()}
@@ -268,7 +343,7 @@ async function detail(){
 // Baixa todos os temas do município, uma vez só, para a busca livre.
 async function extras(){
  if(!temas)return;const m=muni,ix=temas;temas=null;status(`Carregando todas as variáveis de ${G.names[m]}…`);
- for(const[f]of TEMAS){let c;const ok=await passo(m+'/'+f,async t=>{c=await readCsv(t,ix)});if(loc.size===0||muni!==m)return;if(ok)Object.assign(ext,c)}
+ for(const f of TEMAS){let c;const ok=await passo(m+'/'+f,async t=>{c=await readCsv(t,ix)});if(loc.size===0||muni!==m)return;if(ok)Object.assign(ext,c)}
  status('');vars();refresh();
 }
 
@@ -350,12 +425,19 @@ function ui(){
  $('recorte').innerHTML=R.map(([k,r])=>`<option value="${k}">${r.t}</option>`).join('');$('recorte').value=recorte;
  $('ind').innerHTML=L.map(([g,l])=>`<optgroup label="${g}">${l.map(i=>`<option value="${i.id}">${i.t}${has(i)?'':' (sem dados)'}</option>`).join('')}</optgroup>`).join('')+'<optgroup label="Outras"><option value="any">Qualquer variável carregada…</option></optgroup>';$('ind').value=cur;
  vars();
- files();
+ notas();
  refresh();
 }
 const vars=()=>$('vars').innerHTML=Object.keys({...ext,...cols}).filter(k=>k[0]==='V').sort().map(k=>`<option value="${esc(k+(dic[k]?' '+dic[k]:''))}">`).join('');
-const lista=()=>[...GERAL,...(muni==='*'?[]:[[muni+'/'+DETALHE,'Contornos detalhados',G.names[muni]],...TEMAS.map(([f,t])=>[muni+'/'+f,t,'Só para "Qualquer variável"'])])];
-const files=()=>$('files').innerHTML=lista().map(([f,t,w])=>`<div class="f"><span>${t}<small>${w?w+' · ':''}${f}</small></span><span class="sit ${situ[f]==='Carregado'?'ok':situ[f]?.startsWith('Erro')?'erro':''}">${esc(situ[f]||'Quando precisar')}</span></div>`).join('');
+// Tabelas de "Dados e notas": saem de IND e do dicionário do IBGE, para não divergirem do cálculo.
+const ORIGEM=[[/^(V000\d|[A-Z]{2,}.*)$/,'Malha'],[/^V00001$/,'Total de domicílios'],[/^V00[1-3]/,'Água, esgoto e lixo'],[/^V009/,'Alfabetização'],[/^V013/,'Cor ou raça'],[/^V06/,'Renda do responsável'],[/^V05/,'Entorno']];
+const CAMPOS={AREA_KM2:'Área do setor, em km²',SITUACAO:'Setor urbano ou rural',NM_FCU:'Nome da favela ou comunidade urbana',NM_BAIRRO:'Nome do bairro',NM_DIST:'Nome do distrito, usado quando não há bairro'};
+function notas(){
+ const L=all().filter(has),soma=v=>v.length>1?`(${v.join(' + ')})`:v[0],tab=(cab,linhas)=>`<table><thead><tr>${cab.map(c=>`<th scope="col" class="tx">${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(([a,...r])=>`<tr><th scope="row" class="tx">${esc(a)}</th>${r.map(c=>`<td class="tx">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ $('nind').innerHTML=tab(['Indicador','Cálculo no setor','Valor do município e do estado'],L.map(d=>[d.t,d.d?`${soma(d.n)} ÷ ${soma(d.d)}${d.k?'':' × 100'}`:d.n[0]+', como o IBGE divulga',d.norank?'Mediana dos setores':d.w?`Média dos setores, com peso ${d.w}`:d.d?'Mesmo cálculo, com as somas dos setores':'Soma dos setores']));
+ const V=[...new Set(L.flatMap(d=>[...d.n,...(d.d||[]),...(d.w?[d.w]:[])]))].filter(v=>v[0]==='V').sort();
+ $('nvar').innerHTML=tab(['Variável','Descrição do IBGE','Arquivo'],[...V,...Object.keys(CAMPOS)].map(v=>[v,CAMPOS[v]||dic[v]||'Sem descrição',ORIGEM.find(([r])=>r.test(v))?.[1]||'']));
+}
 // Resume vários setores num valor só: média ponderada, razão das somas ou total.
 // Medianas e variáveis avulsas não podem ser somadas: nesse caso vale o setor do meio.
 const doMeio=d=>d.norank||cur==='any'&&!d.d,total=d=>!d.w&&!d.d&&!doMeio(d);
@@ -591,16 +673,20 @@ $('pmais').onclick=()=>{P.mostrar+=50;tabelaP()};
 $('ptab').onclick=e=>{const b=e.target.closest('[data-i]');if(b)focar(+b.dataset.i)};
 $('pcsv').onclick=()=>{const a=document.createElement('a'),nome=(muni==='*'?'estado-rj':G.names[muni]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
  a.href=URL.createObjectURL(new Blob([csvP()],{type:'text/csv;charset=utf-8'}));a.download=`prioridades-${nome}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-const aba=()=>{const v={'#ver-prioridades':'prioridades','#ver-dados':'dados','#ver-relacoes':'relacoes'}[location.hash]||'mapa';tela=v;for(const k of['mapa','relacoes','prioridades','dados'])$(k).hidden=k!==v;$('filtros').hidden=v==='dados';$('filtros').dataset.tela=v;
+const aba=()=>{const v={'#ver-prioridades':'prioridades','#ver-dados':'dados','#ver-relacoes':'relacoes','#ver-sobre':'sobre'}[location.hash]||'mapa';tela=v;for(const k of['mapa','relacoes','prioridades','dados','sobre'])$(k).hidden=k!==v;$('filtros').hidden=v==='dados'||v==='sobre';$('filtros').dataset.tela=v;
  // Há um mapa só: ele muda de aba junto com a pessoa.
  const casa=v==='relacoes'?$('palco'):v==='mapa'?$('legend').parentNode:v==='prioridades'?$('pleg').parentNode:null;$('tip').hidden=true;hover=-1;
  if(casa&&$('stage').parentNode!==casa){v==='mapa'?casa.insertBefore($('stage'),$('legend')):casa.append($('stage'));if(G.id.length){seco=true;refresh();seco=false;medir();fit()}}
- document.querySelectorAll('.abas a').forEach(a=>a.hash==='#ver-'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
+ document.querySelectorAll('.abas a,.rodape a').forEach(a=>a.hash==='#ver-'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
 addEventListener('hashchange',()=>{aba();scrollTo({top:0,behavior:'instant'})});aba();
 $('recorte').onchange=e=>{recorte=e.target.value;hover=-1;$('tip').hidden=true;refresh()};
 $('ind').onchange=e=>{cur=e.target.value;$('any').hidden=cur!=='any';refresh();if(cur==='any')extras()};
 for(const[i,k]of[['vnum','n'],['vden','d']])$(i).oninput=e=>{custom[k]=e.target.value;refresh()};
-$('pasta').textContent=PASTA;
+// ABNT: mês abreviado com ponto, menos maio
+{const h=new Date();$('acesso').textContent=`${h.getDate()} ${['jan.','fev.','mar.','abr.','maio','jun.','jul.','ago.','set.','out.','nov.','dez.'][h.getMonth()]} ${h.getFullYear()}`}
+// Link do rodapé para a aba já aberta: o endereço não muda, então só volta ao topo
+document.querySelector('.rodape').onclick=e=>{const a=e.target.closest('a');if(a&&a.getAttribute('aria-current'))scrollTo({top:0})};
+$('copiar').onclick=async()=>{let m='Referência copiada.';try{await navigator.clipboard.writeText($('citacao').textContent)}catch{getSelection().selectAllChildren($('citacao'));m='Não foi possível copiar. O texto está selecionado: use Ctrl+C.'}$('copiado').textContent=m;setTimeout(()=>$('copiado').textContent='',6000)};
 new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',refresh);
 ui();ro.observe($('stage'));load();
 }

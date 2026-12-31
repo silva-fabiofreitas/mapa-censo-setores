@@ -2,24 +2,22 @@
 
 Processamento em Python e mapa interativo dos setores censitários do Censo 2022 (IBGE), para todos os municípios do estado do Rio de Janeiro.
 
-## Estrutura
+**Abrir o mapa: <https://censo.cidade-em-mapas.com.br/>**
 
+- **Mapa:** renda, população, saneamento e outros indicadores por setor, com ranking, histograma e boxplot.
+- **Relações:** correlação entre os indicadores e dispersão por setor.
+- **Prioridades:** setores que atendem aos critérios escolhidos, com lista em CSV.
+- **Dados e notas:** fontes, variáveis e critérios de cálculo.
+
+## Rodar o mapa no seu computador
+
+O mapa lê os arquivos `.gz` de `data/processed/33/`. O navegador só permite isso por um servidor, então, na raiz do repositório, rode:
+
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
-data/raw/           .zip originais do IBGE (não vão para o Git)
-data/processed/     arquivos filtrados, uma pasta por código
-src/censo_setores/
-  config.py         pastas, código padrão e nomes dos arquivos
-  tabelas.py        lê e filtra as tabelas (.csv ou .xlsx) com pandas
-  xlsx.py           lê em fluxo as planilhas .xlsx grandes
-  malha.py          lê e filtra a malha com geopandas
-  indicadores.py    fórmulas dos indicadores
-  web.py            arquivos comprimidos lidos pelo mapa
-  cli.py            comando censo-setores
-tests/              testes com dados inventados
-site/index.html     mapa interativo
-site/graficos.js    histograma, caixas (boxplot), correlação e dispersão
-site/style.css      visual (design system Descritores v2, o mesmo do painel do Saeb)
-```
+
+e abra <http://localhost:8000/site/>. Para ver só um município já processado, use `http://localhost:8000/site/?codigo=3301009`.
 
 ## Processar os dados
 
@@ -45,7 +43,7 @@ data/processed/33/
   3301009/<tema>.csv.gz         um município, com todas as variáveis do tema
 ```
 
-O pandas lê os `.csv.gz` direto, sem descompactar antes.
+O pandas lê os `.csv.gz` direto. Mantenha o código do setor como texto: `pd.read_csv(caminho, dtype={"CD_SETOR": str})`.
 
 ### Arquivos do IBGE
 
@@ -63,38 +61,31 @@ Todos partem de <https://ftp.ibge.gov.br/Censos/Censo_Demografico_2022/>.
 
 O dicionário de dados fica em `Agregados_por_Setores_Censitarios`.
 
-### Usar no seu código
-
-```python
-from pathlib import Path
-from censo_setores.tabelas import ler_tabela
-
-df = ler_tabela(Path("data/raw/Agregados_por_setores_alfabetizacao_BR.zip"), "3301009")
-```
-
-Ao reler os .csv gerados, mantenha o código do setor como texto: `pd.read_csv(caminho, dtype={"CD_SETOR": str})`.
-
-### Testes
+## Testes
 
 ```bash
 uv run pytest
 ```
 
-## Mapa
+## Estrutura
 
-O mapa abre com a pasta `geral/`, baixa os contornos detalhados quando a pessoa escolhe um município e só baixa os temas completos em "Qualquer variável carregada". No mapa do estado inteiro, essa busca livre alcança apenas as variáveis dos indicadores.
-
-Ele lê direto os arquivos `.gz` de `data/processed/33/`. O navegador só permite isso por um servidor, então, na raiz do repositório, rode:
-
-```bash
-uv run python -m http.server 8000 --bind 127.0.0.1
 ```
-
-e abra <http://localhost:8000/site/>. Para ver só um município já processado, use `http://localhost:8000/site/?codigo=3301009`.
-
-### Publicar no GitHub Pages
-
-Em Settings > Pages, escolha "Deploy from a branch", a branch `main` e a pasta `/ (root)`. O mapa fica em `https://<usuário>.github.io/mapa-censo-setores/site/`. O arquivo `.nojekyll` faz o GitHub publicar os arquivos como estão.
+data/raw/           .zip originais do IBGE (não vão para o Git)
+data/processed/     arquivos filtrados, uma pasta por código
+src/censo_setores/
+  config.py         pastas, código padrão e nomes dos arquivos
+  tabelas.py        lê e filtra as tabelas (.csv ou .xlsx) com pandas
+  xlsx.py           lê em fluxo as planilhas .xlsx grandes
+  malha.py          lê e filtra a malha com geopandas
+  indicadores.py    fórmulas dos indicadores
+  web.py            arquivos comprimidos lidos pelo mapa
+  cli.py            comando censo-setores
+docs/               plano das análises
+tests/              testes com dados inventados
+site/index.html     mapa interativo
+site/graficos.js    histograma, caixas (boxplot), correlação e dispersão
+site/style.css      visual (design system Descritores v2, o mesmo do painel do Saeb)
+```
 
 ## Limites
 
@@ -102,4 +93,8 @@ Em Settings > Pages, escolha "Deploy from a branch", a branch `main` e a pasta `
 - A renda é a do responsável pelo domicílio com rendimento, não a renda per capita.
 - O indicador de esgoto na rede soma a rede geral ou pluvial (V00309) e a fossa ligada à rede (V00310). Outro indicador inclui a fossa séptica sem ligação (V00311). Eles medem coleta ou destino, não tratamento do esgoto.
 - O IBGE omite valores por sigilo ("X") ou por não existirem ("."). Eles ficam vazios, nunca zero.
-- O código foi testado com arquivos montados no formato do IBGE, ainda não com os originais.
+- As fontes, o cálculo de cada indicador e os cuidados ao interpretar estão em [Dados e notas](https://censo.cidade-em-mapas.com.br/site/#ver-dados).
+
+## Autor
+
+Fábio Freitas da Silva: [Lattes](https://lattes.cnpq.br/9219820797908414) · [LinkedIn](https://www.linkedin.com/in/f%C3%A1bio-freitas-60129a9a). Projeto independente, sem vínculo com o IBGE.
