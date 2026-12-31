@@ -47,12 +47,26 @@
 <div id="rank"></div><p class="nota" id="rn"></p>
 </section>
 </div>
+<div id="distrib">
+<section class="cartao" aria-labelledby="ht">
+<div class="cab"><span class="n" aria-hidden="true">3</span><div><h2 id="ht">Como os setores se distribuem</h2><p class="nota">Quantos setores há em cada faixa, com as cores do mapa</p></div></div>
+<div id="hist"></div><p class="nota" id="hn"></p>
+</section>
+<section class="cartao" aria-labelledby="ct">
+<div class="cab"><span class="n" aria-hidden="true">4</span><div><h2 id="ct">Desigualdade dentro de cada município</h2><p class="nota" id="cs"></p></div></div>
+<div class="seg" id="cxordem" role="group" aria-label="Ordem das caixas"><button type="button" data-v="maior" aria-pressed="true">Maiores</button><button type="button" data-v="menor" aria-pressed="false">Menores</button><button type="button" data-v="desigual" aria-pressed="false">Mais desiguais</button></div>
+<div id="caixas"></div>
+<button type="button" class="btn" id="cxtodos"></button>
+<p class="nota" id="cn"></p>
+</section>
+</div>
 </div>
 <div id="dados" hidden>
 <section class="cartao"><h2>Como ler</h2><ul>
 <li>Cada polígono é a soma de um setor censitário, não um domicílio.</li>
 <li>A renda é a do responsável pelo domicílio com rendimento, não a renda per capita.</li>
 <li>O indicador principal de esgoto conta a rede geral ou pluvial e a fossa ligada à rede. A fossa séptica sem ligação aparece em um indicador à parte, porque em área rural ela pode ser adequada.</li>
+<li>No histograma e nas caixas, cada setor conta uma vez. No resumo e no ranking, os setores maiores pesam mais. Por isso o setor do meio pode ser diferente do valor do município.</li>
 <li>Estar na rede não significa que o esgoto é tratado. O IBGE junta a rede de esgoto e a pluvial, de água da chuva, que pode desaguar direto em rio ou mar. A informação é declarada pelo morador.</li>
 <li>“Favelas e comunidades urbanas” e “urbano ou rural” seguem a classificação do IBGE para cada setor.</li>
 <li>O IBGE omite valores por sigilo ou por não existirem. Eles aparecem em cinza, como “sem dado”, nunca como zero.</li>
@@ -63,6 +77,7 @@
 <div id="files"></div></section>
 </div>
 </main>
+<script src="graficos.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -104,7 +119,7 @@ const dark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||
 const css=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
 
 // ---------- estado ----------
-let G={id:[],muni:[],bairro:[],situ:[],fcu:[],rings:[],names:{}},cols={},dic={},cur='rm',muni='*',brk=[],val=null,order=[],view={x:0,y:0,k:1},hover=-1,asc=false,igual=false,recorte='todos',fundo=[],custom={n:'',d:''},paths=new Map();
+let G={id:[],muni:[],bairro:[],situ:[],fcu:[],rings:[],names:{}},cols={},dic={},cur='rm',muni='*',brk=[],val=null,order=[],view={x:0,y:0,k:1},hover=-1,asc=false,igual=false,recorte='todos',fundo=[],cxModo='maior',cxTodos=false,custom={n:'',d:''},paths=new Map();
 // Do município escolhido: contornos detalhados e variáveis extras, pela posição do setor em G
 let fine=new Map(),ext={},loc=new Map(),temas=null;
 const col=v=>cols[v]||ext[v],at1=(v,i)=>cols[v]?cols[v][i]:ext[v]?.[loc.get(i)]??NaN;
@@ -256,7 +271,7 @@ const files=()=>$('files').innerHTML=lista().map(([f,t,w])=>`<div class="f"><spa
 // Resume vários setores num valor só: média ponderada, razão das somas ou total.
 // Medianas e variáveis avulsas não podem ser somadas: nesse caso vale o setor do meio.
 const doMeio=d=>d.norank||cur==='any'&&!d.d,total=d=>!d.w&&!d.d&&!doMeio(d);
-const quantil=(v,q)=>v[Math.min(v.length-1,Math.floor(v.length*q))];
+const{quantil,POUCOS}=Graficos;
 function resumir(d,ids){
  let a=0,b=0,n=0;const v=[];
  for(const i of ids){const x=calc(d,i);if(!isFinite(x))continue;
@@ -265,9 +280,9 @@ function resumir(d,ids){
  if(!n)return NaN;if(doMeio(d))return quantil(v.sort((x,y)=>x-y),.5);
  return total(d)?a:a/b*(d.d?d.k||100:1);
 }
-// [chave, valor] de cada grupo, do maior para o menor
+// [chave, valor, setores com dado] de cada grupo, do maior para o menor
 function grupos(d,ids,by){const g=new Map();for(const i of ids){const k=by(i);g.has(k)?g.get(k).push(i):g.set(k,[i])}
- return[...g].map(([k,l])=>[k,resumir(d,l)]).filter(x=>isFinite(x[1])).sort((a,b)=>b[1]-a[1])}
+ return[...g].map(([k,l])=>[k,resumir(d,l),l.filter(i=>isFinite(calc(d,i))).length]).filter(x=>isFinite(x[1])).sort((a,b)=>b[1]-a[1])}
 const faixa=(a,b,u)=>{const x=fmt(a,u),y=fmt(b,u);return x===y?x:x+' a '+y};
 const num=x=>x.toLocaleString('pt-BR');
 function refresh(){
@@ -284,7 +299,26 @@ function refresh(){
  // Variáveis baixadas só para o município não têm valor para o estado.
  const compara=ok&&varios&&[...d.n,...(d.d||[]),...(d.w?[d.w]:[])].every(v=>cols[v]);
  const est=compara?resumir(d,todos):NaN,M=compara&&!doMeio(d)?grupos(d,todos,i=>G.muni[i]):[];
- resumo(d,u,ok,lugar,uf,est,M);rank(d,u,ok,uf,est,M);theme();draw();
+ resumo(d,u,ok,lugar,uf,est,M);rank(d,u,ok,uf,est,M);distrib(d,u,ok,lugar,uf,est,compara?todos:[]);theme();draw();
+}
+const poucos=n=>n<POUCOS?`só ${n} ${n===1?'setor':'setores'} com dado`:'';
+// Histograma e caixas: aqui cada setor conta uma vez, sem peso pelo número de moradores.
+function distrib(d,u,ok,lugar,uf,est,todos){
+ const x=order.map(i=>val[i]).filter(isFinite).sort((a,b)=>a-b);$('distrib').hidden=!ok||!x.length;if($('distrib').hidden)return;
+ const f=v=>fmt(v,u),noEst=todos.map(i=>calc(d,i)).filter(isFinite).sort((a,b)=>a-b),meio=x=>x.length?quantil(x,.5):NaN;
+ // Total de moradores não cabe no eixo dos setores: compara o setor do meio.
+ const doSetor=total(d)||doMeio(d),oque=doSetor?', setor do meio':'',refs=[{t:(uf?'Estado do RJ':G.names[muni])+oque,v:doSetor?meio(x):resumir(d,order),cor:uf?'var(--s-rj)':'var(--ink)'}];
+ if(!uf&&noEst.length)refs.push({t:'Estado do RJ'+oque,v:doSetor?meio(noEst):est,cor:'var(--s-rj)'});
+ Graficos.histograma($('hist'),{v:x,classe:klass,cor:shade,classes:brk.length+1,fmt:f,refs,rotulo:`Histograma de ${num(x.length)} setores: ${d.t}, ${lugar}. O setor do meio tem ${f(meio(x))}.`});
+ $('hn').textContent=`${num(x.length)} setores com dado. `+(d.w||d.d?'As linhas mostram o valor do território, que dá mais peso aos setores maiores. O setor do meio tem '+f(meio(x))+'.':'');
+ const g=new Map(),by=uf?i=>G.muni[i]:i=>G.bairro[i]||'Sem bairro definido';for(const i of order)if(isFinite(val[i])){const k=by(i);g.has(k)?g.get(k).push(val[i]):g.set(k,[val[i]])}
+ const L=Graficos.ordenar([...g].map(([k,v])=>Graficos.resumo(k,uf?G.names[k]:k,v)),cxModo),grupo=uf?'municípios':'bairros ou distritos',peq=L.filter(l=>l.n<POUCOS).length;
+ $('ct').textContent=uf?'Desigualdade dentro dos municípios':'Desigualdade dentro dos bairros';
+ $('cs').textContent='A caixa reúne a metade central dos setores; o traço é a mediana, o setor do meio; a linha fina vai de 5% a 95%';
+ Graficos.caixas($('caixas'),{L,mostrar:cxTodos?L.length:10,ref:meio(noEst),fmt:f,clicavel:uf,grupo:uf?'Município':'Bairro',rotulo:`Caixas por ${uf?'município':'bairro'}: ${d.t}, ${lugar}`});
+ $('cxtodos').hidden=L.length<=10;$('cxtodos').textContent=cxTodos?'Mostrar só 10':`Mostrar todos (${L.length})`;
+ const m=meio(x),espremido=u==='%'&&(m>=95||m<=2);
+ $('cn').innerHTML=(noEst.length?`<span class="ref"></span>Setor do meio no estado: ${f(meio(noEst))}. `:'')+(peq?`${peq} ${grupo} com menos de ${POUCOS} setores ficam no fim, como pontos. `:'')+(espremido?`Metade dos setores tem ${m>=95?f(m)+' ou mais':m>0?f(m)+' ou menos':f(m)}, por isso muitas caixas ficam espremidas: aqui o histograma mostra melhor. `:'')+(cxModo==='desigual'?'Mais desigual é o que tem a caixa mais larga.':'');
 }
 function resumo(d,u,ok,lugar,uf,est,M){
  const v=ok?resumir(d,order):NaN,x=order.map(i=>val[i]).filter(isFinite).sort((a,b)=>a-b),meio=doMeio(d),cartoes=[];
@@ -302,7 +336,7 @@ function resumo(d,u,ok,lugar,uf,est,M){
   if(meio)frase+='Este é o valor do setor do meio: metade dos setores fica abaixo dele. ';
   if(x.length>3)frase+=`Metade dos setores fica entre ${fmt(quantil(x,.25),u)} e ${fmt(quantil(x,.75),u)}.`;
   if(!uf&&isFinite(est))cartoes.push(kpi('<i class="losango"></i>Estado do RJ',fmt(est,u),meio?'setor do meio no estado':total(d)?'total do estado':REC[recorte].curto?'mesmo recorte, no estado':'valor do estado inteiro'));
-  if(uf&&M.length>1)for(const[r,m]of[['Maior município',M[0]],['Menor município',M.at(-1)]])cartoes.push(kpi(r,fmt(m[1],u),esc(G.names[m[0]])));
+  if(uf&&M.length>1)for(const[r,m]of[['Maior município',M[0]],['Menor município',M.at(-1)]])cartoes.push(kpi(r,fmt(m[1],u),esc(G.names[m[0]])+(poucos(m[2])?' · '+poucos(m[2]):'')));
   else if(!uf&&pos>=0)cartoes.push(kpi('Posição no estado',pos+1+'º',`de ${M.length} municípios, do maior para o menor`));
  }
  const pop=cols.V0001&&cur!=='pop'?order.reduce((s,i)=>s+(cols.V0001[i]||0),0):0;
@@ -316,15 +350,16 @@ function rank(d,u,ok,uf,est,M){
  if(!pode){$('rank').textContent='';$('rn').textContent=!ok?'':d.norank?'Mediana não pode ser somada entre setores, então não há ranking para ela.':'Escolha também um divisor para comparar bairros.';return}
  const L=uf&&M.length?[...M]:grupos(d,order,i=>uf?G.muni[i]:G.bairro[i]||'Sem bairro definido'),mx=L.length?L[0][1]:0;if(asc)L.reverse();
  const ref=!total(d)&&est>0&&est<=mx?est:0,tag=uf?'button':'div';
- $('rank').innerHTML=L.slice(0,10).map(([k,v])=>`<${tag} class="r"${uf?` type="button" data-m="${esc(k)}"`:''}><span>${esc(uf?G.names[k]:k)}</span><b>${fmt(v,u)}</b><i aria-hidden="true"><u style="width:${mx?v/mx*100:0}%"></u>${ref?`<em style="left:${ref/mx*100}%"></em>`:''}</i></${tag}>`).join('');
+ $('rank').innerHTML=L.slice(0,10).map(([k,v,n])=>`<${tag} class="r"${uf?` type="button" data-m="${esc(k)}"`:''}><span>${esc(uf?G.names[k]:k)}${poucos(n)?` <small>${poucos(n)}</small>`:''}</span><b>${fmt(v,u)}</b><i aria-hidden="true"><u style="width:${mx?v/mx*100:0}%"></u>${ref?`<em style="left:${ref/mx*100}%"></em>`:''}</i></${tag}>`).join('');
  $('rn').innerHTML=(ref?`<span class="ref"></span>Valor do estado: ${fmt(ref,u)}. `:'')+(L.length>10?`Mostrando 10 de ${L.length}. `:'')+(d.w==='V06001'?'Média dos setores ponderada pelo número de responsáveis. ':'')+(d.d?'Soma só os setores com dado divulgado. ':'')+(uf?'Clique num município para abri-lo no mapa.':'');
 }
 function start(){paths=new Map;bbs=[];hover=-1;ui();fit()}
 const abrir=m=>{muni=$('muni').value=m;hover=-1;$('tip').hidden=true;refresh();fit();detail()};
 $('muni').onchange=e=>abrir(e.target.value);
-$('rank').onclick=e=>{const b=e.target.closest('[data-m]');if(b){abrir(b.dataset.m);$('muni').focus()}};
+for(const k of['rank','caixas'])$(k).onclick=e=>{const b=e.target.closest('[data-m]');if(b){abrir(b.dataset.m);$('muni').focus();if(k==='caixas')scrollTo(0,0)}};
+$('cxtodos').onclick=()=>{cxTodos=!cxTodos;refresh()};
 const seg=(id,usar)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);usar(b.dataset.v);refresh()};
-seg('cls',v=>igual=v==='e');seg('ordem',v=>asc=v==='asc');
+seg('cls',v=>igual=v==='e');seg('ordem',v=>asc=v==='asc');seg('cxordem',v=>cxModo=v);
 const aba=()=>{const v=location.hash==='#ver-dados'?'dados':'mapa';for(const k of['mapa','dados'])$(k).hidden=k!==v;$('filtros').hidden=v!=='mapa';document.querySelectorAll('.abas a').forEach(a=>a.hash==='#ver-'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
 addEventListener('hashchange',()=>{aba();scrollTo(0,0)});aba();
 $('recorte').onchange=e=>{recorte=e.target.value;hover=-1;$('tip').hidden=true;refresh()};

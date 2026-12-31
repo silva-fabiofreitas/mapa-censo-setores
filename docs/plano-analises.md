@@ -1,6 +1,6 @@
 # Plano: análises para apoiar políticas públicas
 
-Situação: **etapa 1 pronta**; etapas 2 a 5 por fazer. Escrito em 31/12/2026. Os números foram calculados com os arquivos de `data/processed/33/` e com a malha em `data/raw/`.
+Situação: **etapas 1 e 2 prontas**; etapas 3 a 5 por fazer. Escrito em 31/12/2026. Os números foram calculados com os arquivos de `data/processed/33/` e com a malha em `data/raw/`.
 
 ## Objetivo
 
@@ -47,20 +47,20 @@ Outros 72 setores não têm classificação de urbano ou rural, por exemplo áre
 
 Estar na rede não significa esgoto tratado: a categoria do IBGE inclui a rede pluvial. Para o tratamento, é preciso outra fonte, como o SINISA, por município.
 
-Limite: em recortes pequenos, um município pode ter poucos setores e aparecer com 0% ou 100%. O ranking ainda não avisa isso.
+Limite: em recortes pequenos, um município pode ter poucos setores e aparecer com 0% ou 100%. Por isso o ranking e os cartões avisam quando há menos de 10 setores com dado.
 
 ## Organização das telas
 
 | Aba | Conteúdo |
 |---|---|
-| **Mapa** | A tela atual, com histograma e boxplot abaixo |
+| **Mapa** | Mapa, ranking, histograma e boxplot |
 | **Relações** (nova) | Matriz de correlação e dispersão |
 | **Prioridades** (nova) | Critérios, lista de setores e CSV |
 | **Dados e notas** | A atual, com as notas de método das novas telas |
 
 O filtro de município vale para todas as abas.
 
-## Aba Mapa: distribuição
+## Etapa 2: distribuição na aba Mapa (pronta)
 
 **Histograma**
 - Mostra quantos setores há em cada faixa do indicador, com as cores da legenda do mapa.
@@ -140,14 +140,14 @@ O Censo 2022 é a linha de base, uma foto única. A evolução depende de fontes
 | Etapa | Entrega | Depende de |
 |---|---|---|
 | 1 (pronta) | Base corrigida: esgoto, urbano e rural, favelas | – |
-| 2 | Histograma e boxplot na aba Mapa | – |
+| 2 (pronta) | Histograma e boxplot na aba Mapa | – |
 | 3 | Aba Relações: matriz e dispersão, com ligação ao mapa | 1 |
 | 4 | Aba Prioridades com CSV | 1 |
 | 5 | Acompanhamento | Escolha das fontes |
 
 ### Onde mexer
 
-- `site/index.html`: indicadores em `IND`, abas e gráficos. Com tanto código novo, convém separar os gráficos em `site/graficos.js`.
+- `site/index.html`: indicadores em `IND`, abas e gráficos. Os gráficos ficam em `site/graficos.js`.
 - `site/style.css`: escala divergente `div-1` a `div-7`, que já existe no design system.
 
 ### Como saber que está pronto

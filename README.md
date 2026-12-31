@@ -17,6 +17,7 @@ src/censo_setores/
   cli.py            comando censo-setores
 tests/              testes com dados inventados
 site/index.html     mapa interativo
+site/graficos.js    histograma e caixas (boxplot)
 site/style.css      visual (design system Descritores v2, o mesmo do painel do Saeb)
 ```
 
