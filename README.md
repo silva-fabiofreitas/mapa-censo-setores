@@ -4,7 +4,7 @@ Processamento em Python e mapa interativo dos setores censitários do Censo 2022
 
 **Abrir o mapa: <https://censo.cidade-em-mapas.com.br/>**
 
-- **Mapa:** renda, população, saneamento e outros indicadores por setor, com ranking, histograma e boxplot.
+- **Mapa:** renda, população, saneamento e outros indicadores por setor, com ranking, histograma e boxplot. Abre em tela cheia e aceita fundo do OpenStreetMap ou de satélite (Esri), com transparência ajustável. O satélite é ligado ao escolher um município.
 - **Relações:** correlação entre os indicadores e dispersão por setor.
 - **Prioridades:** setores que atendem aos critérios escolhidos, com lista em CSV.
 - **Dados e notas:** fontes, variáveis e critérios de cálculo.
