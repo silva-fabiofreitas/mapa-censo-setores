@@ -24,7 +24,8 @@ CASAS_GERAL, CASAS_MUNICIPIO = 5, 6  # casas decimais: cerca de 1 m e 10 cm
 
 # Além das variáveis dos indicadores, o mapa usa estas como peso ou divisor.
 _EXTRAS = ["V0005", "V0007", "V06001", "AREA_KM2"]
-_NOMES = ["CD_MUN", "NM_MUN", "NM_BAIRRO", "NM_DIST"]
+# SITUACAO: Urbana ou Rural. NM_FCU: nome da favela ou comunidade urbana, ou "." se não for.
+_NOMES = ["CD_MUN", "NM_MUN", "NM_BAIRRO", "NM_DIST", "SITUACAO", "NM_FCU"]
 
 
 def variaveis_do_resumo() -> list[str]:

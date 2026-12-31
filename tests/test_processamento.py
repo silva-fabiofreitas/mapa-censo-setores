@@ -127,6 +127,23 @@ def test_percentual_nao_inventa_zero():
     assert pd.isna(r[1]) and pd.isna(r[2])
 
 
+def test_esgoto_soma_fossa_ligada_a_rede():
+    nan = float("nan")
+    df = pd.DataFrame(
+        {
+            "CD_SETOR": ["a", "b", "c"],
+            "V00001": [100, 100, 100],
+            "V00309": [60, nan, nan],
+            "V00310": [20, 90, nan],
+            "V00311": [15, 5, nan],
+        }
+    )
+    r = calcular(df)
+    assert r["pct_esgoto_rede"][:2].tolist() == [80, 90]
+    assert r["pct_esgoto_rede_ou_fossa"][:2].tolist() == [95, 95]
+    assert pd.isna(r["pct_esgoto_rede"][2])
+
+
 def test_fluxo_completo(tmp_path):
     raw, out = tmp_path / "raw", tmp_path / "out"
     raw.mkdir()
@@ -151,7 +168,13 @@ def test_arquivos_do_mapa(tmp_path):
     raw, out = tmp_path / "raw", tmp_path / "out"
     raw.mkdir()
     gpd.GeoDataFrame(
-        {"CD_SETOR": [S1, S2, OUTRO], "NM_MUN": ["Campos", "Campos", "Rio"], "v0001": [100, 200, 300]},
+        {
+            "CD_SETOR": [S1, S2, OUTRO],
+            "NM_MUN": ["Campos", "Campos", "Rio"],
+            "SITUACAO": ["Rural", "Urbana", "Urbana"],
+            "NM_FCU": [".", ".", "Rocinha"],
+            "v0001": [100, 200, 300],
+        },
         geometry=[box(i, 0, i + 1, 1) for i in range(3)],
         crs=4674,
     ).to_file(raw / "RJ_setores_CD2022.gpkg")
@@ -168,7 +191,10 @@ def test_arquivos_do_mapa(tmp_path):
     resumo = ler("geral/resumo.csv.gz")
     assert resumo.columns.tolist() == ["CD_SETOR", "V0001", "V01317"]  # V01999 não é indicador
     assert pd.isna(resumo["V01317"][1])
-    assert malha("geral/malha.geojson.gz")["CD_SETOR"].tolist() == [S1, S2, OUTRO]
+    geral = malha("geral/malha.geojson.gz")
+    assert geral["CD_SETOR"].tolist() == [S1, S2, OUTRO]
+    assert geral["SITUACAO"].tolist() == ["Rural", "Urbana", "Urbana"]
+    assert geral["NM_FCU"].tolist() == [".", ".", "Rocinha"]
     assert malha(f"{CAMPOS}/malha.geojson.gz")["CD_SETOR"].tolist() == [S1, S2]
     assert ler(f"{CAMPOS}/cor_ou_raca.csv.gz")["V01999"].tolist() == [1, 2]
     assert ler(f"{RIO}/cor_ou_raca.csv.gz")["CD_SETOR"].tolist() == [OUTRO]

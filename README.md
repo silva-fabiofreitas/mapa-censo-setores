@@ -17,6 +17,7 @@ src/censo_setores/
   cli.py            comando censo-setores
 tests/              testes com dados inventados
 site/index.html     mapa interativo
+site/style.css      visual (design system Descritores v2, o mesmo do painel do Saeb)
 ```
 
 ## Processar os dados
@@ -98,5 +99,6 @@ Em Settings > Pages, escolha "Deploy from a branch", a branch `main` e a pasta `
 
 - Cada polígono é a soma de um setor, não um domicílio.
 - A renda é a do responsável pelo domicílio com rendimento, não a renda per capita.
+- O indicador de esgoto na rede soma a rede geral ou pluvial (V00309) e a fossa ligada à rede (V00310). Outro indicador inclui a fossa séptica sem ligação (V00311). Eles medem coleta ou destino, não tratamento do esgoto.
 - O IBGE omite valores por sigilo ("X") ou por não existirem ("."). Eles ficam vazios, nunca zero.
 - O código foi testado com arquivos montados no formato do IBGE, ainda não com os originais.
