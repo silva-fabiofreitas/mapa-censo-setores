@@ -2,6 +2,11 @@
 data/raw/*
 !data/raw/.gitkeep
 
+# Tabelas e malha completas, para análise: o comando censo-setores as recria.
+# Só os arquivos comprimidos do mapa (.gz) vão para o Git.
+data/processed/**/*.csv
+data/processed/**/*.geojson
+
 .venv/
 __pycache__/
 .pytest_cache/

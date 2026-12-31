@@ -1,4 +1,4 @@
-"""Pastas, município padrão e nomes dos arquivos do IBGE."""
+"""Pastas, código padrão e nomes dos arquivos do IBGE."""
 
 from pathlib import Path
 
@@ -6,9 +6,11 @@ from pathlib import Path
 RAW = Path("data/raw")
 PROCESSED = Path("data/processed")
 
-CAMPOS_DOS_GOYTACAZES = "3301009"
+RIO_DE_JANEIRO = "33"  # UF: todos os municípios do estado
 
-MALHA = "*_setores_CD2022*.zip"
+MALHA = "*_setores_CD2022*.gpkg"  # Malha -> padrão do nome do arquivo em data/raw.
+
+DICIONARIOS = "dicionario_de_dados*.xlsx"  # Pode haver mais de um.
 
 # Tema -> padrão do nome do arquivo em data/raw.
 # O IBGE muda a data no fim do nome quando atualiza, por isso o "*".

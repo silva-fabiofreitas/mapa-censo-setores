@@ -24,6 +24,7 @@ PERCENTUAIS = {
 
 # nome: variável copiada sem cálculo
 VALORES = {
+    "municipio": "NM_MUN",  # vem da malha
     "moradores": "V0001",
     "renda_media_responsavel": "V06004",
     "renda_mediana_responsavel": "V06006",
