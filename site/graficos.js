@@ -6,6 +6,34 @@ const quantil=(v,q)=>v[Math.min(v.length-1,Math.floor(v.length*q))];
 const passo=(largura,n)=>{const b=largura/n||1,p=10**Math.floor(Math.log10(b)),r=b/p;return(r<=1?1:r<=2?2:r<=5?5:10)*p};
 const redondo=x=>+x.toPrecision(12);
 
+// ---------- transições ----------
+const calmo=()=>matchMedia('(prefers-reduced-motion:reduce)').matches; // a pessoa pediu menos movimento
+const CURVA='cubic-bezier(.22,.8,.3,1)',TEMPO=450;
+const surgir=(el,de=.2)=>{if(!calmo())el.animate([{opacity:de},{opacity:1}],{duration:300,easing:'ease-out'})};
+// Guarda onde estava cada item com data-k e o tamanho das suas partes, para depois mover do antigo ao novo.
+const PROPS=['left','width','height','backgroundColor'];
+const partes=el=>{const m=new Map(),n={};for(const p of[el,...el.querySelectorAll('[style]')]){const t=p.tagName+p.className;n[t]=(n[t]||0)+1;m.set(t+n[t],p)}return m};
+function foto(el){const m=new Map(),y=el.getBoundingClientRect().top;
+ for(const i of el.querySelectorAll('[data-k]'))m.set(i.dataset.k,{y:i.getBoundingClientRect().top-y,p:new Map([...partes(i)].map(([t,p])=>[t,PROPS.map(c=>p.style[c])]))});return m}
+// Executa desenhar(), que troca o conteúdo de el, e anima a passagem.
+function suave(el,desenhar){
+ const parado=calmo()||!el.offsetParent,antes=parado?null:foto(el),aberta=el.querySelector('details')?.open;desenhar();
+ const d=el.querySelector('details');if(d&&aberta)d.open=true;if(parado)return;
+ const agora=foto(el),op={duration:TEMPO,easing:CURVA};
+ for(const i of el.querySelectorAll('[data-k]')){const a=antes.get(i.dataset.k),b=agora.get(i.dataset.k);
+  if(!a){surgir(i,0);continue}
+  if(Math.abs(a.y-b.y)>1)i.animate([{transform:`translateY(${a.y-b.y}px)`},{transform:'none'}],op);
+  for(const[t,p]of partes(i)){const va=a.p.get(t),vb=b.p.get(t);if(!va)continue;const de={},ate={};PROPS.forEach((c,j)=>{if(va[j]&&vb[j]&&va[j]!==vb[j]){de[c]=va[j];ate[c]=vb[j]}});if(Object.keys(de).length)p.animate([de,ate],op)}}
+}
+// Deixa a imagem atual de um canvas por cima e a apaga aos poucos, enquanto o novo desenho aparece embaixo.
+function esmaecer(cv){
+ if(calmo()||!cv.clientWidth||!cv.width||cv.dataset.foto)return;cv.nextElementSibling?.classList.contains('foto')&&cv.nextElementSibling.remove();
+ const f=document.createElement('canvas');f.className='foto';f.width=cv.width;f.height=cv.height;f.getContext('2d').drawImage(cv,0,0);
+ f.style.cssText=`position:absolute;left:${cv.offsetLeft}px;top:${cv.offsetTop}px;width:${cv.clientWidth}px;height:${cv.clientHeight}px;pointer-events:none`;cv.after(f);
+ cv.dataset.foto=1;requestAnimationFrame(()=>delete cv.dataset.foto); // uma foto por quadro basta
+ f.animate([{opacity:1},{opacity:0}],{duration:TEMPO,easing:'ease-in-out',fill:'forwards'}).finished.then(()=>f.remove(),()=>f.remove());
+}
+
 // v: valores em ordem crescente. Acima do percentil 99, valores muito distantes vão para uma última faixa "ou mais".
 function faixas(v){
  const max=v.at(-1),p99=quantil(v,.99),corta=max>p99*1.5&&p99>v[0],s=passo((corta?p99:max)-v[0],20);
@@ -21,13 +49,13 @@ function histograma(el,o){
  const{F,lo,hi,n,mais}=faixas(o.v),alto=Math.max(...F.map(f=>f.v.length)),sy=Math.max(1,passo(alto,4)),topo=Math.ceil(alto/sy)*sy,N=F.length;
  const num=x=>x.toLocaleString('pt-BR'),nome=f=>f.ate===Infinity?'mais de '+o.fmt(f.de):o.fmt(f.de)+' a '+o.fmt(f.ate),pct=f=>(100*f.v.length/o.v.length).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
  const pos=x=>Math.min(100,(x>hi?n+.5:(x-lo)/(hi-lo)*n)/N*100);
- const barras=F.map(f=>{const c=Array(o.classes).fill(0);for(const x of f.v)c[o.classe(x)]++;
-  return`<div class="h-col" data-dica="${esc(nome(f)+'\n'+num(f.v.length)+' setores ('+pct(f)+')')}"><div class="h-barra" style="height:${f.v.length/topo*100}%">${c.map((q,k)=>q?`<i style="flex:${q};background:${o.cor(k)}"></i>`:'').reverse().join('')}</div></div>`}).join('');
+ const barras=F.map((f,j)=>{const c=Array(o.classes).fill(0);for(const x of f.v)c[o.classe(x)]++;
+  return`<div class="h-col" data-k="${j}" data-dica="${esc(nome(f)+'\n'+num(f.v.length)+' setores ('+pct(f)+')')}"><div class="h-barra" style="height:${f.v.length/topo*100}%">${c.map((q,k)=>q?`<i style="flex:${q};background:${o.cor(k)}"></i>`:'').reverse().join('')}</div></div>`}).join('');
  const grade=Array.from({length:Math.round(topo/sy)+1},(_,i)=>`<span style="bottom:${i*sy/topo*100}%"><b>${num(i*sy)}</b></span>`).join('');
  const salto=Math.max(1,Math.ceil(n/4)),marcas=[];for(let i=0;i<n;i+=salto)if(n-i>=salto*.6)marcas.push([i,o.fmt(redondo(lo+i*(hi-lo)/n))]);marcas.push([n,o.fmt(hi)+(mais?' ou mais':'')]);
  const refs=o.refs.filter(r=>isFinite(r.v));
  el.innerHTML=`<div class="leg">${refs.map(r=>`<span><i style="background:${r.cor}"></i>${esc(r.t)}: <strong>${esc(o.fmt(r.v))}</strong></span>`).join('')}</div>`
-  +`<div role="img" aria-label="${esc(o.rotulo)}"><p class="h-eixo">Número de setores</p><div class="h-area"><div class="h-grade">${grade}</div><div class="h-cols">${barras}${refs.map(r=>`<em style="left:${pos(r.v)}%;background:${r.cor}"></em>`).join('')}</div></div>`
+  +`<div role="img" aria-label="${esc(o.rotulo)}"><p class="h-eixo">Número de setores</p><div class="h-area"><div class="h-grade">${grade}</div><div class="h-cols">${barras}${refs.map((r,j)=>`<em data-k="ref${j}" style="left:${pos(r.v)}%;background:${r.cor}"></em>`).join('')}</div></div>`
   +`<div class="h-x">${marcas.map(([i,t],k)=>`<span class="${k===0?'ini':k===marcas.length-1?'fim':k>1?'extra':''}" style="left:${k===marcas.length-1?100:i/N*100}%">${esc(t)}</span>`).join('')}</div></div>`
   +tabela(['Faixa','Setores','% dos setores'],F.map(f=>[nome(f),num(f.v.length),pct(f)]));
 }
@@ -47,7 +75,7 @@ function caixas(el,o){
  const risco=isFinite(o.ref)?`<em style="left:${x(o.ref)}%"></em>`:'',grade=T.map(t=>`<s style="left:${x(t)}%"></s>`).join(''),tag=o.clicavel?'button':'div';
  const linha=g=>{const[p5,q1,m,q3,p95]=g.q,peq=g.n<POUCOS,txt=peq?`${g.nome}: só ${g.n} ${g.n===1?'setor':'setores'}\nSetor do meio: ${o.fmt(m)}`:`${g.nome}: ${g.n.toLocaleString('pt-BR')} setores\nSetor do meio: ${o.fmt(m)}\nMetade central: ${o.fmt(q1)} a ${o.fmt(q3)}\n90% dos setores: ${o.fmt(p5)} a ${o.fmt(p95)}`;
   const fig=peq?g.v.map(v=>`<u style="left:${x(v)}%"></u>`).join(''):`<i class="fio" style="left:${x(p5)}%;width:${x(p95)-x(p5)}%"></i><i class="cx" style="left:${x(q1)}%;width:${x(q3)-x(q1)}%"></i><i class="med" style="left:${x(m)}%"></i>`;
-  return`<${tag} class="c-lin"${o.clicavel?` type="button" data-m="${esc(g.k)}"`:''} data-dica="${esc(txt)}"><span>${esc(g.nome)}${peq?` <small>${g.n} ${g.n===1?'setor':'setores'}</small>`:''}</span><span class="c-fig" aria-hidden="true">${grade}${risco}${fig}</span><b>${esc(o.fmt(m))}</b></${tag}>`};
+  return`<${tag} class="c-lin" data-k="${esc(g.k)}"${o.clicavel?` type="button" data-m="${esc(g.k)}"`:''} data-dica="${esc(txt)}"><span>${esc(g.nome)}${peq?` <small>${g.n} ${g.n===1?'setor':'setores'}</small>`:''}</span><span class="c-fig" aria-hidden="true">${grade}${risco}${fig}</span><b>${esc(o.fmt(m))}</b></${tag}>`};
  el.innerHTML=`<div class="c-lin c-eixo" aria-hidden="true"><span></span><span class="c-fig">${T.map((t,i)=>i&&i<T.length-1&&i!==T.length-1>>1?'':`<b class="${i===0?'ini':i===T.length-1?'fim':'extra'}" style="left:${x(t)}%">${esc(o.fmt(t))}</b>`).join('')}</span><b>Mediana</b></div><div role="group" aria-label="${esc(o.rotulo)}">${V.map(linha).join('')}</div>`
   +tabela([o.grupo,'Setores','5%','25%','Mediana','75%','95%'],V.map(g=>[g.nome,g.n,...g.q.map(o.fmt)]));
 }
@@ -118,5 +146,5 @@ document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-di
  dica.style.left=Math.max(4,Math.min(e.clientX+14,innerWidth-dica.offsetWidth-4))+'px';
  dica.style.top=Math.max(4,e.clientY+dica.offsetHeight+20>innerHeight?e.clientY-dica.offsetHeight-12:e.clientY+16)+'px'});
 document.addEventListener('scroll',some,true);document.addEventListener('pointerleave',some);
-return{spearman,dispersao,histograma,caixas,resumo,ordenar,faixas,quantil,POUCOS};
+return{calmo,surgir,suave,esmaecer,spearman,dispersao,histograma,caixas,resumo,ordenar,faixas,quantil,POUCOS};
 })();
