@@ -37,8 +37,11 @@
 <div class="paineis">
 <section class="cartao" aria-labelledby="title">
 <div class="cab"><span class="n" aria-hidden="true">1</span><div><h2 id="title">Mapa</h2><p class="nota" id="onde"></p></div></div>
-<div id="stage"><canvas id="map" role="img" aria-label="Mapa dos setores censitários"></canvas>
-<div id="zoom"><button type="button" id="zin" aria-label="Aproximar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button type="button" id="zout" aria-label="Afastar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" id="zfit" aria-label="Enquadrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button></div>
+<div id="stage"><canvas id="chao" aria-hidden="true"></canvas><canvas id="map" role="img" aria-label="Mapa dos setores censitários"></canvas>
+<div id="zoom"><button type="button" id="zin" title="Aproximar" aria-label="Aproximar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button type="button" id="zout" title="Afastar" aria-label="Afastar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" id="zfit" title="Enquadrar" aria-label="Enquadrar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button><button type="button" id="zcheia" title="Tela cheia" aria-label="Tela cheia"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="abre" d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/><path class="fecha" d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button></div>
+<div class="seg" id="base" role="group" aria-label="Fundo do mapa"><button type="button" data-v="" aria-pressed="true">Sem fundo</button><button type="button" data-v="osm" aria-pressed="false">OpenStreetMap</button><button type="button" data-v="sat" aria-pressed="false">Satélite</button></div>
+<label id="transp" hidden>Transparência<input type="range" id="transp-v" min="0" max="100" step="5" value="30"><output for="transp-v">30%</output></label>
+<p id="cred" hidden></p>
 <div id="vazio" hidden></div><div id="tip" hidden></div></div>
 <div id="legend"></div>
 <p class="nota" id="note"></p>
@@ -157,6 +160,7 @@
 <li>“Favelas e comunidades” são os setores a que o IBGE dá o nome de uma favela ou comunidade urbana.</li>
 </ul>
 <h3>Mapa, resumo e ranking</h3><ul>
+<li>O fundo do OpenStreetMap ou de satélite é só referência visual e não entra nos cálculos. O satélite é ligado quando você escolhe um município, e dá para trocar ou tirar o fundo e mudar a transparência das cores. As imagens vêm do OpenStreetMap ou da Esri, só quando há um fundo ligado, e a data delas varia de um lugar para outro.</li>
 <li>As cores dividem os setores em até cinco classes: com o mesmo número de setores ou com intervalos iguais.</li>
 <li>O valor do município, do bairro e do estado reúne só os setores com dado. A forma de reunir está na tabela de indicadores.</li>
 <li>Setores sem bairro definido aparecem pelo distrito.</li>
@@ -367,10 +371,14 @@ const klass=x=>{let k=0;while(k<brk.length&&x>=brk[k])k++;return k};
 const shade=(k)=>{const r=RAMP(),n=brk.length;return n?r[Math.round(k*4/n)]:r[2]};
 
 // ---------- mapa ----------
-const cv=$('map'),cx=cv.getContext('2d'),COS=Math.cos(22*Math.PI/180);let W=0,H=0,raf=0,colr=null,bbs=[];
+const cv=$('map'),cx=cv.getContext('2d'),COS=Math.cos(22*Math.PI/180);
+// Latitude na projeção de Mercator, a mesma das imagens de fundo, para os setores caírem no lugar certo.
+// Os vértices têm a origem em 43° O e 22° S (ver readGeo).
+const merc=g=>Math.asinh(Math.tan(g*Math.PI/180))*180/Math.PI,M0=merc(-22),LAT=g=>(M0-merc(g-22))*COS;
+let W=0,H=0,raf=0,colr=null,bbs=[];
 const rings=i=>fine.get(i)||G.rings[i];
-const path=i=>{let p=paths.get(i);if(!p){p=new Path2D;for(const r of rings(i)){p.moveTo(r[0]*COS,-r[1]);for(let j=2;j<r.length;j+=2)p.lineTo(r[j]*COS,-r[j+1]);p.closePath()}paths.set(i,p)}return p};
-const box=i=>{if(!bbs[i]){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of rings(i))for(let j=0;j<r.length;j+=2){const x=r[j]*COS,y=-r[j+1];if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}bbs[i]=[a,b,c,d]}return bbs[i]};
+const path=i=>{let p=paths.get(i);if(!p){p=new Path2D;for(const r of rings(i)){p.moveTo(r[0]*COS,LAT(r[1]));for(let j=2;j<r.length;j+=2)p.lineTo(r[j]*COS,LAT(r[j+1]));p.closePath()}paths.set(i,p)}return p};
+const box=i=>{if(!bbs[i]){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of rings(i))for(let j=0;j<r.length;j+=2){const x=r[j]*COS,y=LAT(r[j+1]);if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}bbs[i]=[a,b,c,d]}return bbs[i]};
 // Leva o mapa até a vista v aos poucos. Com setores demais cada quadro demora, então troca direto.
 function voar(v){
  cancelAnimationFrame(voo);voo=0;alvo=null;if(Graficos.calmo()||order.length+fundo.length>6000||!(view.k>0)||!W){view=v;return draw()}
@@ -385,13 +393,54 @@ const pousar=()=>{cancelAnimationFrame(voo);voo=0;alvo=null};
 function fit(anima){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const i of[...order,...fundo]){const q=box(i);if(q[0]<a)a=q[0];if(q[1]<b)b=q[1];if(q[2]>c)c=q[2];if(q[3]>d)d=q[3]}
  if(!(c>a))return;const k=Math.min(W/(c-a),H/(d-b))*.92;const v={k,x:W/2-(a+c)/2*k,y:H/2-(b+d)/2*k};if(anima===true)voar(v);else{pousar();view=v;draw()}}
 const draw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})};
-function paint(){const r=devicePixelRatio||1,k=view.k;cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,W,H);if(!val)return;
+function paint(){pintarChao();const r=devicePixelRatio||1,k=view.k;cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,W,H);if(!val)return;
  cx.setTransform(r*k,0,0,r*k,r*view.x,r*view.y);const nk=brk.length+1,fills=Array.from({length:nk},(_,j)=>shade(j)),seam=order.length<6000?.6:.15;
  cx.lineWidth=seam/k;cx.strokeStyle=colr.bg;
  // Setores fora do recorte: só o contorno do território, sem valor.
- cx.fillStyle=colr.fora;for(const i of fundo)cx.fill(path(i),'evenodd');
- for(const i of order){const b=box(i);if(b[2]*k+view.x<0||b[0]*k+view.x>W||b[3]*k+view.y<0||b[1]*k+view.y>H)continue;const p=path(i);cx.fillStyle=tela!=='mapa'?[colr.vazio,colr.resto,colr.foco][marca(i)+1]:isFinite(val[i])?fills[klass(val[i])]:colr.vazio;cx.fill(p,'evenodd');cx.stroke(p)}
+ const forte=base?1-transp:1,linha=Math.max(forte,.5);cx.globalAlpha=forte*(base?.6:1);cx.fillStyle=colr.fora;for(const i of fundo)cx.fill(path(i),'evenodd');
+ for(const i of order){const b=box(i);if(b[2]*k+view.x<0||b[0]*k+view.x>W||b[3]*k+view.y<0||b[1]*k+view.y>H)continue;const p=path(i);cx.fillStyle=tela!=='mapa'?[colr.vazio,colr.resto,colr.foco][marca(i)+1]:isFinite(val[i])?fills[klass(val[i])]:colr.vazio;cx.globalAlpha=forte;cx.fill(p,'evenodd');cx.globalAlpha=linha;cx.stroke(p)}cx.globalAlpha=1;
  if(hover>=0)for(const[l,c]of[[6,colr.bg],[2.5,colr.ink]]){cx.lineWidth=l/k;cx.strokeStyle=c;cx.stroke(path(hover))}}
+// Fundo do mapa: imagens quadradas de 256 px, pedidas só quando a pessoa escolhe um fundo.
+const CHAO={
+osm:{max:19,url:(z,x,y)=>`https://tile.openstreetmap.org/${z}/${x}/${y}.png`,cred:'© colaboradores do <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
+// Acima do nível 18 faltam imagens fora das cidades.
+sat:{max:18,url:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,cred:'Imagens: <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">Esri</a>, Vantor, Earthstar Geographics e comunidade de usuários de SIG'}};
+const ch=$('chao'),cc=ch.getContext('2d'),imagens=new Map();let base='',escolhido=false,transp=.3,espera=0,rafChao=0;
+const pronta=k=>{const m=imagens.get(k);return m&&m.ok?m:null};
+const creditos=()=>{const v=[...imagens].filter(([k])=>k.startsWith(base+'/')).map(([,m])=>m);$('cred').hidden=!base;if(base)$('cred').innerHTML=(v.some(m=>m.erro)&&!v.some(m=>m.ok)?'Não foi possível carregar o fundo. ':'')+CHAO[base].cred};
+function pintarChao(){
+ const r=devicePixelRatio||1,k=view.k;cc.setTransform(1,0,0,1,0,0);cc.clearRect(0,0,ch.width,ch.height);clearTimeout(espera);if(!base||!val||!(k>0))return;
+ const mundo=360*COS*k,z=Math.max(0,Math.min(CHAO[base].max,Math.round(Math.log2(mundo/256*(base==='sat'?Math.min(r,2):1))))),n=2**z,s=mundo/n,ox=view.x-(180-43)*COS*k,oy=view.y-(180-M0)*COS*k,faltam=[];
+ for(let x=Math.max(0,Math.floor(-ox/s));x<n&&ox+x*s<W;x++)for(let y=Math.max(0,Math.floor(-oy/s));y<n&&oy+y*s<H;y++){
+  const nome=`${base}/${z}/${x}/${y}`;if(!imagens.has(nome))faltam.push([nome,z,x,y]);
+  // Enquanto a imagem não chega, usa o pedaço de uma menos detalhada.
+  let m=null,j=0;for(;j<=Math.min(z,6)&&!(m=pronta(`${base}/${z-j}/${x>>j}/${y>>j}`));j++);if(!m)continue;
+  const q=2**j,l=256/q,a=Math.round((ox+x*s)*r),b=Math.round((oy+y*s)*r);
+  cc.drawImage(m,(x%q)*l,(y%q)*l,l,l,a,b,Math.round((ox+(x+1)*s)*r)-a,Math.round((oy+(y+1)*s)*r)-b)}
+ // Espera o mapa parar, para não pedir imagens de níveis só de passagem.
+ if(faltam.length)espera=setTimeout(()=>faltam.forEach(pedir),150);
+}
+function pedir([nome,z,x,y]){
+ const m=new Image,b=base;imagens.set(nome,m);
+ m.onload=()=>{m.ok=true;creditos();if(!rafChao)rafChao=requestAnimationFrame(()=>{rafChao=0;pintarChao()})};m.onerror=()=>{m.erro=true;creditos()};
+ m.src=CHAO[b].url(z,x,y);if(imagens.size>600)imagens.delete(imagens.keys().next().value);
+}
+function trocarFundo(b){base=b;for(const x of $('base').children)x.setAttribute('aria-pressed',x.dataset.v===b);$('transp').hidden=!b;
+ for(const[k,m]of imagens)if(m.erro)imagens.delete(k);creditos();draw()}
+// Depois que a pessoa escolhe um fundo, a troca de município não mexe mais nele.
+$('base').onclick=e=>{const b=e.target.closest('button');if(b){escolhido=true;trocarFundo(b.dataset.v)}};
+$('transp-v').oninput=e=>{transp=e.target.value/100;$('transp').querySelector('output').textContent=e.target.value+'%';draw()};
+// Tela cheia: o cartão do mapa ocupa a janela e, onde o navegador deixa, a tela toda.
+let cheio=null;
+function telaCheia(liga){
+ if(liga===!!cheio)return;$('tip').hidden=true;
+ if(liga){cheio=$('stage').parentNode;cheio.requestFullscreen?.().catch(()=>{})}else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ cheio.classList.toggle('cheio',liga);document.documentElement.classList.toggle('com-cheio',liga);if(!liga)cheio=null;
+ const t=liga?'Sair da tela cheia':'Tela cheia';$('zcheia').title=t;$('zcheia').setAttribute('aria-label',t);
+}
+$('zcheia').onclick=()=>telaCheia(!cheio);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)telaCheia(false)});
+addEventListener('keydown',e=>{if(e.key==='Escape')telaCheia(false)});
 function at(x,y){const X=(x-view.x)/view.k,Y=(y-view.y)/view.k;cx.setTransform(1,0,0,1,0,0);for(const i of order){const b=box(i);if(X>=b[0]&&X<=b[2]&&Y>=b[1]&&Y<=b[3]&&cx.isPointInPath(path(i),X,Y,'evenodd'))return i}return-1}
 function zoomAt(f,x=W/2,y=H/2){view.x=x-(x-view.x)*f;view.y=y-(y-view.y)*f;view.k*=f;draw()}
 function show(x,y){const i=at(x,y);if(i!==hover){hover=i;draw();if(tela==='relacoes')R2.disp?.desenhar({marcado:R2.pos.get(i)??-1})}const t=$('tip');if(i<0){t.hidden=true;return}const d=def(),p=cols.V0001?.[i];
@@ -412,7 +461,9 @@ cv.addEventListener('wheel',e=>{e.preventDefault();pousar();zoomAt(Math.exp(-e.d
 const degrau=f=>{const v=alvo||view;voar({k:v.k*f,x:W/2-(W/2-v.x)*f,y:H/2-(H/2-v.y)*f})};
 $('zin').onclick=()=>degrau(1.5);$('zout').onclick=()=>degrau(1/1.5);$('zfit').onclick=()=>fit(true);
 const theme=()=>{colr={bg:css('--surface'),ink:css('--ink'),vazio:css('--sem-dado'),fora:css('--surface-2'),foco:css('--s-mun'),resto:css('--seq-1')}};
-const medir=()=>{if(!$('stage').clientWidth)return;const r=devicePixelRatio||1,first=!W;W=$('stage').clientWidth;H=$('stage').clientHeight;cv.width=W*r;cv.height=H*r;first?fit():draw()};
+const medir=()=>{if(!$('stage').clientWidth)return;const r=devicePixelRatio||1,w=W,h=H;W=$('stage').clientWidth;H=$('stage').clientHeight;for(const c of[cv,ch]){c.width=W*r;c.height=H*r}if(!w)return fit();
+ // Mantém o centro e aumenta ou diminui o mapa junto com o espaço.
+ if(alvo)view=alvo;pousar();const f=Math.min(W,H)/Math.min(w,h);view={k:view.k*f,x:W/2-(w/2-view.x)*f,y:H/2-(h/2-view.y)*f};draw()};
 const ro=new ResizeObserver(medir);
 
 // ---------- tela ----------
@@ -641,7 +692,8 @@ function csvP(){
 // Leva o mapa até um setor e o destaca.
 function focar(i){const[a,b,c,d]=box(i),k=Math.min(W/(c-a),H/(d-b))*.3;hover=i;$('tip').hidden=true;voar({k,x:W/2-(a+c)/2*k,y:H/2-(b+d)/2*k});$('stage').scrollIntoView({block:'center'})}
 function start(){paths=new Map;bbs=[];hover=-1;ui();fit()}
-const abrir=m=>{muni=$('muni').value=m;hover=-1;$('tip').hidden=true;refresh();fit(true);detail()};
+// O satélite ajuda de perto. No estado inteiro, os setores cobrem quase toda a imagem.
+const abrir=m=>{muni=$('muni').value=m;if(!escolhido)trocarFundo(m==='*'?'':'sat');hover=-1;$('tip').hidden=true;refresh();fit(true);detail()};
 $('muni').onchange=e=>abrir(e.target.value);
 for(const k of['rank','caixas','olista','prank'])$(k).onclick=e=>{const b=e.target.closest('[data-m]');if(b){abrir(b.dataset.m);$('muni').focus();if(k==='caixas')scrollTo(0,0)}};
 $('cxtodos').onclick=()=>{cxTodos=!cxTodos;refresh()};
@@ -673,7 +725,7 @@ $('pmais').onclick=()=>{P.mostrar+=50;tabelaP()};
 $('ptab').onclick=e=>{const b=e.target.closest('[data-i]');if(b)focar(+b.dataset.i)};
 $('pcsv').onclick=()=>{const a=document.createElement('a'),nome=(muni==='*'?'estado-rj':G.names[muni]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
  a.href=URL.createObjectURL(new Blob([csvP()],{type:'text/csv;charset=utf-8'}));a.download=`prioridades-${nome}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-const aba=()=>{const v={'#ver-prioridades':'prioridades','#ver-dados':'dados','#ver-relacoes':'relacoes','#ver-sobre':'sobre'}[location.hash]||'mapa';tela=v;for(const k of['mapa','relacoes','prioridades','dados','sobre'])$(k).hidden=k!==v;$('filtros').hidden=v==='dados'||v==='sobre';$('filtros').dataset.tela=v;
+const aba=()=>{telaCheia(false);const v={'#ver-prioridades':'prioridades','#ver-dados':'dados','#ver-relacoes':'relacoes','#ver-sobre':'sobre'}[location.hash]||'mapa';tela=v;for(const k of['mapa','relacoes','prioridades','dados','sobre'])$(k).hidden=k!==v;$('filtros').hidden=v==='dados'||v==='sobre';$('filtros').dataset.tela=v;
  // Há um mapa só: ele muda de aba junto com a pessoa.
  const casa=v==='relacoes'?$('palco'):v==='mapa'?$('legend').parentNode:v==='prioridades'?$('pleg').parentNode:null;$('tip').hidden=true;hover=-1;
  if(casa&&$('stage').parentNode!==casa){v==='mapa'?casa.insertBefore($('stage'),$('legend')):casa.append($('stage'));if(G.id.length){seco=true;refresh();seco=false;medir();fit()}}
