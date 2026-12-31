@@ -1,0 +1,9 @@
+# Originais do IBGE: grandes demais para o Git
+data/raw/*
+!data/raw/.gitkeep
+
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+dist/
