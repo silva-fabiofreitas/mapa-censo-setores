@@ -1,6 +1,6 @@
 # Plano: análises para apoiar políticas públicas
 
-Situação: **etapas 1 a 3 prontas**; etapas 4 e 5 por fazer. Escrito em 31/12/2026. Os números foram calculados com os arquivos de `data/processed/33/` e com a malha em `data/raw/`.
+Situação: **etapas 1 a 4 prontas**; etapa 5 por fazer. Escrito em 31/12/2026. Os números foram calculados com os arquivos de `data/processed/33/` e com a malha em `data/raw/`.
 
 ## Objetivo
 
@@ -55,7 +55,7 @@ Limite: em recortes pequenos, um município pode ter poucos setores e aparecer c
 |---|---|
 | **Mapa** | Mapa, ranking, histograma e boxplot |
 | **Relações** | Matriz de correlação, dispersão e mapa do grupo escolhido |
-| **Prioridades** (nova) | Critérios, lista de setores e CSV |
+| **Prioridades** | Critérios, lista de setores e CSV |
 | **Dados e notas** | A atual, com as notas de método das novas telas |
 
 O filtro de município vale para todas as abas.
@@ -124,12 +124,14 @@ Leitura: em Maricá, setores mais ricos e mais pobres quase não diferem no aces
 - Setores vizinhos se parecem, então a tela não mostra "significância estatística".
 - Renda e alfabetização só têm os dois valores em 81% dos setores. Os omitidos pelo sigilo não são um grupo aleatório.
 
-## Aba Prioridades
+## Etapa 4: aba Prioridades (pronta)
 
 - A pessoa escolhe os critérios e os cortes. Exemplo: renda entre os 25% menores **e** menos de 50% dos domicílios com esgoto na rede.
 - A tela mostra os setores no mapa, o total de moradores e de domicílios afetados e a lista por bairro.
+- O corte de renda pode ser do **estado** (igual em todo lugar, permite comparar municípios) ou do **município** (aponta os setores mais pobres de cada cidade). Usa todos os setores com dado, mesmo com um filtro ligado.
+- Um setor sem dado em algum critério não entra na lista. A tela diz quantos setores com moradores ficaram nessa situação.
 - A lista é ordenada pelo **número de domicílios sem o serviço**, não só pelo percentual.
-- O CSV leva o código do setor, para cruzar com outros sistemas.
+- O CSV leva o código do setor, para cruzar com outros sistemas, e os critérios usados. Sai no formato do Excel em português: ponto e vírgula e vírgula decimal. No pandas, leia com `sep=";", decimal=",", dtype={"setor": str}`.
 - Não há nota única que misture os indicadores: os pesos seriam uma decisão política escondida na conta.
 
 ## Acompanhamento
@@ -143,7 +145,7 @@ O Censo 2022 é a linha de base, uma foto única. A evolução depende de fontes
 | 1 (pronta) | Base corrigida: esgoto, urbano e rural, favelas | – |
 | 2 (pronta) | Histograma e boxplot na aba Mapa | – |
 | 3 (pronta) | Aba Relações: matriz e dispersão, com ligação ao mapa | 1 |
-| 4 | Aba Prioridades com CSV | 1 |
+| 4 (pronta) | Aba Prioridades com CSV | 1 |
 | 5 | Acompanhamento | Escolha das fontes |
 
 ### Onde mexer
