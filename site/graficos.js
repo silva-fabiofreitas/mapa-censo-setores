@@ -6,6 +6,26 @@ const quantil=(v,q)=>v[Math.min(v.length-1,Math.floor(v.length*q))];
 const passo=(largura,n)=>{const b=largura/n||1,p=10**Math.floor(Math.log10(b)),r=b/p;return(r<=1?1:r<=2?2:r<=5?5:10)*p};
 const redondo=x=>+x.toPrecision(12);
 
+// Quebras naturais (Fisher-Jenks): os cortes que minimizam a soma dos quadrados dentro das classes.
+// v: valores em ordem crescente. Devolve o primeiro valor de cada classe, menos o da primeira. Valores iguais ficam sempre juntos.
+function jenks(v,classes){
+ const n=v.length;if(!n)return[];
+ const media=v.reduce((s,x)=>s+x,0)/n,U=[],N=[0],S=[0],Q=[0]; // valores distintos e somas acumuladas, centradas na média
+ for(const x of v){const y=x-media;if(x!==U.at(-1)){U.push(x);N.push(N.at(-1));S.push(S.at(-1));Q.push(Q.at(-1))}const j=U.length;N[j]++;S[j]+=y;Q[j]+=y*y}
+ const m=U.length,K=Math.min(classes,m),custo=(i,j)=>Q[j]-Q[i]-(S[j]-S[i])**2/(N[j]-N[i]);
+ let D=Float64Array.from({length:m+1},(_,j)=>j?custo(0,j):0);const de=[];
+ for(let k=2;k<=K;k++){
+  // O melhor corte nunca recua quando j cresce: dividir ao meio evita testar todos os pares.
+  const E=new Float64Array(m+1).fill(Infinity),B=new Int32Array(m+1);
+  const parte=(a,b,x,y)=>{if(a>b)return;const j=(a+b)>>1;let c=x;
+   for(let i=x;i<=Math.min(y,j-1);i++){const t=D[i]+custo(i,j);if(t<E[j]){E[j]=t;c=i}}
+   B[j]=c;parte(a,j-1,x,c);parte(j+1,b,c,y)};
+  parte(k,m,k-1,m-1);D=E;de.push(B);
+ }
+ const cortes=[];for(let j=m,k=de.length-1;k>=0;k--){j=de[k][j];cortes.unshift(U[j])}
+ return cortes;
+}
+
 // ---------- transições ----------
 const calmo=()=>matchMedia('(prefers-reduced-motion:reduce)').matches; // a pessoa pediu menos movimento
 const CURVA='cubic-bezier(.22,.8,.3,1)',TEMPO=450;
@@ -146,5 +166,5 @@ document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-di
  dica.style.left=Math.max(4,Math.min(e.clientX+14,innerWidth-dica.offsetWidth-4))+'px';
  dica.style.top=Math.max(4,e.clientY+dica.offsetHeight+20>innerHeight?e.clientY-dica.offsetHeight-12:e.clientY+16)+'px'});
 document.addEventListener('scroll',some,true);document.addEventListener('pointerleave',some);
-return{calmo,surgir,suave,esmaecer,spearman,dispersao,histograma,caixas,resumo,ordenar,faixas,quantil,POUCOS};
+return{calmo,surgir,suave,esmaecer,spearman,dispersao,histograma,caixas,resumo,ordenar,faixas,quantil,jenks,POUCOS};
 })();

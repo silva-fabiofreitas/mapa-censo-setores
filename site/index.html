@@ -24,7 +24,7 @@
 <div class="campo"><label for="muni">Município</label><select id="muni"></select></div>
 <div class="campo largo so-mapa"><label for="ind">O que mostrar</label><select id="ind"></select></div>
 <div class="campo"><label for="recorte">Setores</label><select id="recorte"></select></div>
-<div class="campo fixo so-mapa"><span id="lcls">Classes de cor</span><div class="seg" id="cls" role="group" aria-labelledby="lcls"><button type="button" data-v="q" aria-pressed="true">Mesmo nº de setores</button><button type="button" data-v="e" aria-pressed="false">Intervalos iguais</button></div></div>
+<div class="campo fixo so-mapa"><span id="lcls">Classes de cor</span><div class="seg" id="cls" role="group" aria-labelledby="lcls"><button type="button" data-v="q" aria-pressed="true">Quantis</button><button type="button" data-v="j" aria-pressed="false">Jenks</button><button type="button" data-v="e" aria-pressed="false">Intervalos iguais</button></div></div>
 <div id="any" class="so-mapa" hidden>
 <div class="campo"><label for="vnum">Variável (código ou palavra)</label><input id="vnum" list="vars" autocomplete="off" placeholder="Ex.: V01318 ou parda"></div>
 <div class="campo"><label for="vden">Dividir por, em % (opcional)</label><input id="vden" list="vars" autocomplete="off" placeholder="Ex.: V0001"></div>
@@ -161,7 +161,9 @@
 </ul>
 <h3>Mapa, resumo e ranking</h3><ul>
 <li>O fundo do OpenStreetMap ou de satélite é só referência visual e não entra nos cálculos. O satélite é ligado quando você escolhe um município, e dá para trocar ou tirar o fundo e mudar a transparência das cores. As imagens vêm do OpenStreetMap ou da Esri, só quando há um fundo ligado, e a data delas varia de um lugar para outro.</li>
-<li>As cores dividem os setores em até cinco classes: com o mesmo número de setores ou com intervalos iguais.</li>
+<li>As cores dividem os setores em até cinco classes. Os cortes são recalculados para o indicador, o município e o filtro escolhidos, e a legenda mostra quantos setores há em cada classe.</li>
+<li>“Quantis” põe cerca de 20% dos setores em cada classe. Quando muitos setores têm o mesmo valor, há menos classes e elas ficam desiguais.</li>
+<li>“Jenks”, ou quebras naturais, escolhe os cortes que deixam os valores mais parecidos dentro de cada classe. “Intervalos iguais” dá a mesma largura a todas as classes.</li>
 <li>O valor do município, do bairro e do estado reúne só os setores com dado. A forma de reunir está na tabela de indicadores.</li>
 <li>Setores sem bairro definido aparecem pelo distrito.</li>
 <li>Territórios com menos de 10 setores com dado recebem um aviso.</li>
@@ -270,7 +272,7 @@ const dark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||
 const css=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
 
 // ---------- estado ----------
-let G={id:[],muni:[],bairro:[],situ:[],fcu:[],rings:[],names:{}},cols={},dic={},cur='rm',muni='*',brk=[],val=null,order=[],view={x:0,y:0,k:1},hover=-1,asc=false,igual=false,recorte='todos',fundo=[],cxModo='maior',cxTodos=false,P={v:{rm:25,esg:50,esgf:50,agua:50,lixo:50,ana:10},on:{rm:1,esg:1},ref:'uf',conta:'esg',mostrar:20,chave:'',val:{},ids:[],grupo:null},tela='mapa',seco=false,voo=0,alvo=null,R2={x:'rm',y:'ana',q:0,todos:false,chave:'',disp:null,ids:[],pos:new Map(),grupo:null},custom={n:'',d:''},paths=new Map();
+let G={id:[],muni:[],bairro:[],situ:[],fcu:[],rings:[],names:{}},cols={},dic={},cur='rm',muni='*',brk=[],val=null,order=[],view={x:0,y:0,k:1},hover=-1,asc=false,metodo='q',recorte='todos',fundo=[],cxModo='maior',cxTodos=false,P={v:{rm:25,esg:50,esgf:50,agua:50,lixo:50,ana:10},on:{rm:1,esg:1},ref:'uf',conta:'esg',mostrar:20,chave:'',val:{},ids:[],grupo:null},tela='mapa',seco=false,voo=0,alvo=null,R2={x:'rm',y:'ana',q:0,todos:false,chave:'',disp:null,ids:[],pos:new Map(),grupo:null},custom={n:'',d:''},paths=new Map();
 // Do município escolhido: contornos detalhados e variáveis extras, pela posição do setor em G
 let fine=new Map(),ext={},loc=new Map(),temas=null;
 const col=v=>cols[v]||ext[v],at1=(v,i)=>cols[v]?cols[v][i]:ext[v]?.[loc.get(i)]??NaN;
@@ -364,7 +366,7 @@ function compute(){
  const d=def();val=new Float32Array(G.id.length).fill(NaN);order=[];fundo=[];const no=REC[recorte].ok;for(let i=0;i<G.id.length;i++)if(muni==='*'||G.muni[i]===muni)(no(i)?order:fundo).push(i);
  if(d&&has(d))for(const i of order)val[i]=calc(d,i);
  const v=order.map(i=>val[i]).filter(isFinite).sort((a,b)=>a-b);
- brk=!v.length?[]:!igual?[1,2,3,4].map(k=>v[Math.floor(v.length*k/5)]):[1,2,3,4].map(k=>v[0]+(v[v.length-1]-v[0])*k/5);
+ brk=!v.length?[]:metodo==='q'?[1,2,3,4].map(k=>v[Math.floor(v.length*k/5)]):metodo==='j'?Graficos.jenks(v,5):[1,2,3,4].map(k=>v[0]+(v[v.length-1]-v[0])*k/5);
  brk=[...new Set(brk)].filter(b=>b>v[0]);brk.min=v[0];brk.max=v[v.length-1];brk.n=v.length;
 }
 const klass=x=>{let k=0;while(k<brk.length&&x>=brk[k])k++;return k};
@@ -510,10 +512,10 @@ function refresh(){
  if(!seco&&G.id.length)Graficos.esmaecer(cv);
  compute();const d=def(),u=unit(d),ok=!!has(d),uf=muni==='*',lugar=(uf?'Rio de Janeiro (estado)':G.names[muni]||'')+(REC[recorte].curto?', '+REC[recorte].curto:'');
  $('title').textContent=d.t;
- const R=[brk.min,...brk,brk.max],falta=order.length-brk.n;
+ const R=[brk.min,...brk,brk.max],falta=order.length-brk.n,porCor=Array(brk.length+1).fill(0);for(const i of order)if(isFinite(val[i]))porCor[klass(val[i])]++;
  const sem=G.id.length>0&&!order.length;$('vazio').hidden=ok&&!sem||!G.id.length;
  $('vazio').textContent=sem?'Este município não tem setores neste recorte.':cur==='any'?(!d.n.length?'Digite uma variável nos filtros acima.':uf?'No mapa do estado só há as variáveis dos indicadores. Escolha um município para ver as demais.':'Variável não carregada.'):'Os dados deste indicador não foram carregados.';
- Graficos.surgir($('legend'));$('legend').innerHTML=!ok||!brk.n?'':Array.from({length:brk.length+1},(_,k)=>`<div><i style="background:${shade(k)}"></i>${faixa(R[k],R[k+1],u)}</div>`).join('')+(falta?`<div><i style="background:var(--sem-dado)"></i>sem dado (${num(falta)})</div>`:'');
+ Graficos.surgir($('legend'));$('legend').innerHTML=!ok||!brk.n?'':Array.from({length:brk.length+1},(_,k)=>`<div><i style="background:${shade(k)}"></i>${faixa(R[k],R[k+1],u)}<br><small>${num(porCor[k])} ${porCor[k]===1?'setor':'setores'}</small></div>`).join('')+(falta?`<div><i style="background:var(--sem-dado)"></i>sem dado (${num(falta)})</div>`:'');
  $('map').setAttribute('aria-label',`Mapa dos setores censitários: ${d.t}, ${lugar}.`+(ok&&brk.n?` Os setores vão de ${fmt(brk.min,u)} a ${fmt(brk.max,u)}.`:''));
  $('onde').textContent=G.id.length?`${lugar} · ${num(order.length)} setores`:'';
  $('note').textContent=(d.nota?d.nota+' ':'')+(d.u==='R$'?'Renda do responsável com rendimento, em reais de 2022; não é renda per capita. ':'')+'O IBGE omite valores de setores muito pequenos e contagens de 1 ou 2.'+(fundo.length?' Em tom claro, os setores fora do recorte.':'');
@@ -698,7 +700,7 @@ $('muni').onchange=e=>abrir(e.target.value);
 for(const k of['rank','caixas','olista','prank'])$(k).onclick=e=>{const b=e.target.closest('[data-m]');if(b){abrir(b.dataset.m);$('muni').focus();if(k==='caixas')scrollTo(0,0)}};
 $('cxtodos').onclick=()=>{cxTodos=!cxTodos;refresh()};
 const seg=(id,usar)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);usar(b.dataset.v);refresh()};
-seg('cls',v=>igual=v==='e');seg('ordem',v=>asc=v==='asc');seg('cxordem',v=>cxModo=v);
+seg('cls',v=>metodo=v);seg('ordem',v=>asc=v==='asc');seg('cxordem',v=>cxModo=v);
 const trocar=(x,y)=>{R2.x=x;R2.y=y;const L=V2(),r=par(L.findIndex(v=>v.id===x),L.findIndex(v=>v.id===y)).r;
  // Abre no grupo com menos do indicador horizontal que segue a tendência.
  R2.q=r>0?2:0;relacoes()};
