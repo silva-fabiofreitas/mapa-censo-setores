@@ -1,6 +1,6 @@
 # Plano: análises para apoiar políticas públicas
 
-Situação: **etapas 1 e 2 prontas**; etapas 3 a 5 por fazer. Escrito em 31/12/2026. Os números foram calculados com os arquivos de `data/processed/33/` e com a malha em `data/raw/`.
+Situação: **etapas 1 a 3 prontas**; etapas 4 e 5 por fazer. Escrito em 31/12/2026. Os números foram calculados com os arquivos de `data/processed/33/` e com a malha em `data/raw/`.
 
 ## Objetivo
 
@@ -54,7 +54,7 @@ Limite: em recortes pequenos, um município pode ter poucos setores e aparecer c
 | Aba | Conteúdo |
 |---|---|
 | **Mapa** | Mapa, ranking, histograma e boxplot |
-| **Relações** (nova) | Matriz de correlação e dispersão |
+| **Relações** | Matriz de correlação, dispersão e mapa do grupo escolhido |
 | **Prioridades** (nova) | Critérios, lista de setores e CSV |
 | **Dados e notas** | A atual, com as notas de método das novas telas |
 
@@ -73,7 +73,7 @@ O filtro de município vale para todas as abas.
 - Grupos com menos de 10 setores aparecem como pontos, sem caixa.
 - Serve bem para renda, alfabetização e cor ou raça. Em água, esgoto e lixo a caixa fica espremida em 100%: na água, a mediana é 98,6%. Nesses, o histograma vem primeiro.
 
-## Aba Relações: correlação e dispersão
+## Etapa 3: aba Relações, correlação e dispersão (pronta)
 
 As duas peças funcionam juntas: a matriz mostra **quais** pares olhar, e a dispersão mostra **como** é a relação. Clicar numa célula da matriz abre o par na dispersão.
 
@@ -111,7 +111,8 @@ Leitura: em Maricá, setores mais ricos e mais pobres quase não diferem no aces
 - **Um ponto por setor**, com escolha dos eixos X e Y. Abre em renda × não sabem ler.
 - **Renda em escala logarítmica**, avisada no eixo.
 - **Excesso de pontos:** na visão do estado são até 41.700 setores. Nela, o gráfico mostra densidade em células coloridas. No município, mostra pontos semitransparentes.
-- **Linhas das medianas** nos dois eixos, que dividem o gráfico em quatro quadrantes com nome, como "renda baixa e pouco esgoto".
+- **Linhas de corte** nos dois eixos: a mediana do recorte ou, em água, esgoto e lixo, no máximo 90%. Em Niterói a mediana de esgoto é 99,3%, e sem esse teto um setor com 98% entraria em "menos esgoto". As linhas dividem o gráfico em quatro quadrantes com nome, como "renda baixa e pouco esgoto".
+- **Lista de territórios:** os municípios ou bairros com mais moradores no grupo escolhido.
 - **Ligação com o mapa:** passar o mouse num ponto destaca o setor. Clicar num quadrante pinta no mapa os setores dele. É isso que transforma a relação em território.
 - **Sem linha de tendência** na primeira versão: ela sugere causa e se ajusta mal a percentuais acumulados em 100%.
 
@@ -141,7 +142,7 @@ O Censo 2022 é a linha de base, uma foto única. A evolução depende de fontes
 |---|---|---|
 | 1 (pronta) | Base corrigida: esgoto, urbano e rural, favelas | – |
 | 2 (pronta) | Histograma e boxplot na aba Mapa | – |
-| 3 | Aba Relações: matriz e dispersão, com ligação ao mapa | 1 |
+| 3 (pronta) | Aba Relações: matriz e dispersão, com ligação ao mapa | 1 |
 | 4 | Aba Prioridades com CSV | 1 |
 | 5 | Acompanhamento | Escolha das fontes |
 

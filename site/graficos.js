@@ -52,6 +52,64 @@ function caixas(el,o){
   +tabela([o.grupo,'Setores','5%','25%','Mediana','75%','95%'],V.map(g=>[g.nome,g.n,...g.q.map(o.fmt)]));
 }
 
+// ---------- correlação ----------
+// Spearman para cada par de colunas, só com as linhas que têm os dois valores. Empates dividem a posição.
+// Cada coluna é ordenada uma vez; para cada par, basta percorrer essa ordem.
+function spearman(colunas,minimo=30){
+ const N=colunas[0]?.length||0,ordem=colunas.map(c=>{const o=[];for(let i=0;i<N;i++)if(isFinite(c[i]))o.push(i);return o.sort((a,b)=>c[a]-c[b])});
+ const postos=(a,b,saida)=>{const c=colunas[a],d=colunas[b],o=ordem[a].filter(i=>isFinite(d[i]));
+  for(let j=0;j<o.length;){let k=j;while(k+1<o.length&&c[o[k+1]]===c[o[j]])k++;for(let m=j;m<=k;m++)saida[o[m]]=(j+k)/2;j=k+1}return o};
+ const ra=new Float64Array(N),rb=new Float64Array(N);
+ return colunas.map((_,a)=>colunas.slice(0,a).map((_,b)=>{
+  const o=postos(a,b,ra),n=o.length;if(n<minimo)return{r:NaN,n};postos(b,a,rb);
+  const m=(n-1)/2;let xy=0,xx=0,yy=0;for(const i of o){const x=ra[i]-m,y=rb[i]-m;xy+=x*y;xx+=x*x;yy+=y*y}
+  return{r:xx&&yy?xy/Math.sqrt(xx*yy):NaN,n}}));
+}
+
+// ---------- dispersão ----------
+// Leva um valor a uma posição de 0 a 1. Valores extremos ficam na borda, e fora conta quantos são.
+function escala(v,log){
+ const o=Float64Array.from(v).sort(),q=p=>quantil(o,p);let lo,hi,T=[];
+ if(log){lo=q(.001)||1e-3;hi=q(.999);if(!(hi>lo))hi=lo*10;
+  for(let e=Math.floor(Math.log10(lo));e<=Math.log10(hi);e++)for(const m of[1,2,5]){const t=redondo(m*10**e);if(t>=lo&&t<=hi)T.push(t)}
+  if(T.length>6)T=T.filter(t=>/^1|^0\.0*1/.test(String(t)))}
+ else{const corta=o.at(-1)>q(.99)*1.5&&q(.99)>o[0],s=passo((corta?q(.99):o.at(-1))-o[0]||1,5);lo=redondo(Math.floor(o[0]/s+1e-6)*s);hi=redondo(Math.max(lo+s,Math.ceil((corta?q(.99):o.at(-1))/s-1e-6)*s));
+  for(let i=0;lo+i*s<=hi+s*1e-6;i++)T.push(redondo(lo+i*s))}
+ const f=log?x=>Math.log(Math.max(x,1e-9)/lo)/Math.log(hi/lo):x=>(x-lo)/(hi-lo);
+ return{f:x=>Math.min(1,Math.max(0,f(x))),inv:p=>log?lo*(hi/lo)**p:lo+p*(hi-lo),T,fora:o.filter(x=>x<lo||x>hi).length};
+}
+const DENSO=3000,NX=44,NY=32; // acima de DENSO pontos, mostra quantos há em cada célula
+// o: x, y (mesmo tamanho, sem falhas), logx, logy, mx, my (medianas), fmtx, fmty, tx, ty, quad (0 a 3 por ponto)
+function dispersao(cv,o){
+ const cx=cv.getContext('2d'),X=escala(o.x,o.logx),Y=escala(o.y,o.logy),n=o.x.length,denso=n>DENSO,E=64,D=14,C=30,B=42;
+ let L=0,A=0,W=0,H=0,cor=null,sel=0,marcado=-1,cel=null,max=0;
+ if(denso){cel=new Uint32Array(NX*NY);for(let i=0;i<n;i++)cel[Math.min(NY-1,Math.floor(Y.f(o.y[i])*NY))*NX+Math.min(NX-1,Math.floor(X.f(o.x[i])*NX))]++;max=Math.max(...cel)}
+ const cortes=[];if(denso)for(let k=1;k<5;k++){const c=Math.max(k+1,Math.round(max**(k/5)));if(c<=max&&c>(cortes.at(-1)||1))cortes.push(c)}
+ const classe=c=>{let k=0;while(k<cortes.length&&c>=cortes[k])k++;return cortes.length?Math.round(k*4/cortes.length):2};
+ const px=v=>E+X.f(v)*W,py=v=>C+(1-Y.f(v))*H;
+ function desenhar(novo){
+  if(novo){cor=novo.cor??cor;sel=novo.sel??sel;marcado=novo.marcado??marcado}
+  const r=devicePixelRatio||1;L=cv.clientWidth;A=cv.clientHeight;if(!L||!cor)return;if(cv.width!==Math.round(L*r)||cv.height!==Math.round(A*r)){cv.width=Math.round(L*r);cv.height=Math.round(A*r)}
+  W=L-E-D;H=A-C-B;cx.setTransform(r,0,0,r,0,0);cx.clearRect(0,0,L,A);cx.font='12px Inter,system-ui,sans-serif';cx.lineWidth=1;
+  cx.strokeStyle=cor.grade;cx.fillStyle=cor.texto;
+  cx.textAlign='right';cx.textBaseline='middle';for(const t of Y.T){const y=py(t);cx.beginPath();cx.moveTo(E,y);cx.lineTo(E+W,y);cx.stroke();cx.fillText(o.fmty(t),E-8,y)}
+  cx.textBaseline='top';let fim=-1e9;for(const t of X.T){const x=px(t),s=o.fmtx(t),w=cx.measureText(s).width,c=Math.min(E+W+D-w/2,x);cx.beginPath();cx.moveTo(x,C);cx.lineTo(x,C+H);cx.stroke();if(c-w/2>fim+8){cx.textAlign='center';cx.fillText(s,c,C+H+6);fim=c+w/2}}
+  cx.fillStyle=cor.forte;cx.textAlign='left';cx.fillText(o.ty+(o.logy?' (escala logarítmica)':''),4,4);cx.textAlign='right';cx.fillText(o.tx+(o.logx?' (escala logarítmica)':''),E+W+D-2,C+H+24);
+  if(denso){const w=W/NX,h=H/NY;for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const c=cel[j*NX+i];if(c){cx.fillStyle=cor.rampa[classe(c)];cx.fillRect(E+i*w,C+H-(j+1)*h,w-.5,h-.5)}}}
+  else{const R=n>800?3:4;for(const dentro of[false,true]){cx.fillStyle=dentro?cor.foco:cor.resto;cx.globalAlpha=dentro?.6:.4;for(let i=0;i<n;i++)if((o.quad[i]===sel)===dentro){cx.beginPath();cx.arc(px(o.x[i]),py(o.y[i]),R,0,7);cx.fill()}}cx.globalAlpha=1}
+  const mx=px(o.mx),my=py(o.my);
+  if(denso){cx.fillStyle=cor.fundo;cx.globalAlpha=.65;const x0=sel%2?mx:E,x1=sel%2?E+W:mx,y0=sel<2?C:my,y1=sel<2?my:C+H;cx.fillRect(E,C,W,y0-C);cx.fillRect(E,y1,W,C+H-y1);cx.fillRect(E,y0,x0-E,y1-y0);cx.fillRect(x1,y0,E+W-x1,y1-y0);cx.globalAlpha=1}
+  cx.strokeStyle=cor.forte;cx.setLineDash([5,4]);cx.beginPath();cx.moveTo(mx,C);cx.lineTo(mx,C+H);cx.moveTo(E,my);cx.lineTo(E+W,my);cx.stroke();cx.setLineDash([]);
+  if(marcado>=0){cx.beginPath();cx.arc(px(o.x[marcado]),py(o.y[marcado]),7,0,7);cx.fillStyle=cor.foco;cx.fill();cx.lineWidth=2.5;cx.strokeStyle=cor.forte;cx.stroke()}
+ }
+ const dentro=(x,y)=>x>=E&&x<=E+W&&y>=C&&y<=C+H;
+ return{desenhar,denso,fora:X.fora+Y.fora,
+  legenda:()=>denso?[...Array(cortes.length+1)].map((_,k)=>{const a=k?cortes[k-1]:1,b=k<cortes.length?cortes[k]-1:max;return{k:classe(a),t:a===b?String(a):a+' a '+b}}):[],
+  quadrante:(x,y)=>dentro(x,y)?(y<=py(o.my)?0:2)+(x>=px(o.mx)?1:0):-1,
+  perto(x,y){if(denso)return-1;let m=-1,d=144;for(let i=0;i<n;i++){const a=px(o.x[i])-x,b=py(o.y[i])-y,q=a*a+b*b;if(q<d){d=q;m=i}}return m},
+  celula(x,y){if(!denso||!dentro(x,y))return null;const i=Math.min(NX-1,Math.floor((x-E)/W*NX)),j=Math.min(NY-1,Math.floor((C+H-y)/H*NY)),c=cel[j*NX+i];return c?{n:c,x:[X.inv(i/NX),X.inv((i+1)/NX)],y:[Y.inv(j/NY),Y.inv((j+1)/NY)]}:null}};
+}
+
 // Balão único dos gráficos: segue o ponteiro sobre qualquer elemento com data-dica.
 const dica=document.createElement('div');dica.id='dica';dica.hidden=true;document.body.append(dica);
 const some=()=>dica.hidden=true;
@@ -60,5 +118,5 @@ document.addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-di
  dica.style.left=Math.max(4,Math.min(e.clientX+14,innerWidth-dica.offsetWidth-4))+'px';
  dica.style.top=Math.max(4,e.clientY+dica.offsetHeight+20>innerHeight?e.clientY-dica.offsetHeight-12:e.clientY+16)+'px'});
 document.addEventListener('scroll',some,true);document.addEventListener('pointerleave',some);
-return{histograma,caixas,resumo,ordenar,faixas,quantil,POUCOS};
+return{spearman,dispersao,histograma,caixas,resumo,ordenar,faixas,quantil,POUCOS};
 })();

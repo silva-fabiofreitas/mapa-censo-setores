@@ -15,15 +15,16 @@
 </div>
 <nav class="abas" aria-label="Telas">
 <a href="#ver-mapa"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Mapa</a>
+<a href="#ver-relacoes"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="18.5" cy="5.5" r="1.5"/><circle cx="11.5" cy="11.5" r="1.5"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="17.5" cy="14.5" r="1.5"/></svg>Relações</a>
 <a href="#ver-dados"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Dados e notas</a>
 </nav>
 </div></header>
 <div class="filtros" id="filtros" role="group" aria-label="Filtros"><div class="wrap">
 <div class="campo"><label for="muni">Município</label><select id="muni"></select></div>
-<div class="campo largo"><label for="ind">O que mostrar</label><select id="ind"></select></div>
+<div class="campo largo so-mapa"><label for="ind">O que mostrar</label><select id="ind"></select></div>
 <div class="campo"><label for="recorte">Setores</label><select id="recorte"></select></div>
-<div class="campo fixo"><span id="lcls">Classes de cor</span><div class="seg" id="cls" role="group" aria-labelledby="lcls"><button type="button" data-v="q" aria-pressed="true">Mesmo nº de setores</button><button type="button" data-v="e" aria-pressed="false">Intervalos iguais</button></div></div>
-<div id="any" hidden>
+<div class="campo fixo so-mapa"><span id="lcls">Classes de cor</span><div class="seg" id="cls" role="group" aria-labelledby="lcls"><button type="button" data-v="q" aria-pressed="true">Mesmo nº de setores</button><button type="button" data-v="e" aria-pressed="false">Intervalos iguais</button></div></div>
+<div id="any" class="so-mapa" hidden>
 <div class="campo"><label for="vnum">Variável (código ou palavra)</label><input id="vnum" list="vars" autocomplete="off" placeholder="Ex.: V01318 ou parda"></div>
 <div class="campo"><label for="vden">Dividir por, em % (opcional)</label><input id="vden" list="vars" autocomplete="off" placeholder="Ex.: V0001"></div>
 <datalist id="vars"></datalist></div>
@@ -61,11 +62,45 @@
 </section>
 </div>
 </div>
+<div id="relacoes" hidden>
+<div class="duas">
+<div class="pilha">
+<section class="cartao" aria-labelledby="mt">
+<div class="cab"><span class="n" aria-hidden="true">1</span><div><h2 id="mt">Que indicadores andam juntos</h2><p class="nota" id="monde"></p></div></div>
+<div id="matriz"></div>
+<div id="pares"></div><button type="button" class="btn" id="partodos"></button>
+<div id="mleg"></div>
+<p class="nota">Correlação de Spearman entre os setores, de −1 a +1. Escolha um par para vê-lo na dispersão.</p>
+</section>
+<section class="cartao" aria-labelledby="cuid"><h2 id="cuid">Antes de concluir</h2><ul class="lista">
+<li>Andar junto não prova que um causa o outro.</li>
+<li>O dado é do setor, não da pessoa: não dá para dizer o mesmo de cada família.</li>
+<li>Brancas, pretas e pardas somam quase 100%. Quando uma sobe, as outras tendem a cair.</li>
+<li>Só entram setores com os dois valores. Os omitidos pelo IBGE não são um grupo aleatório.</li>
+</ul></section>
+</div>
+<section class="cartao" aria-labelledby="dt" id="cdisp">
+<div class="cab"><span class="n" aria-hidden="true">2</span><div><h2 id="dt">Dispersão</h2><p class="nota" id="dfrase"></p></div></div>
+<div class="eixos"><div class="campo"><label for="eixox">Eixo horizontal</label><select id="eixox"></select></div><div class="campo"><label for="eixoy">Eixo vertical</label><select id="eixoy"></select></div></div>
+<canvas id="disp" role="img"></canvas>
+<div id="dleg"></div>
+<div><p class="rotulo" id="lq">Escolha um grupo de setores</p><div id="quads" role="group" aria-labelledby="lq"></div></div>
+<p class="nota" id="dn"></p>
+</section>
+</div>
+<section class="cartao" aria-labelledby="ot">
+<div class="cab"><span class="n" aria-hidden="true">3</span><div><h2 id="ot">Onde estão esses setores</h2><p class="nota" id="os"></p></div></div>
+<div class="duas mapa2"><div id="palco"><div class="leg quad"><span><i style="background:var(--s-mun)"></i>Grupo escolhido</span><span><i style="background:var(--seq-1)"></i>Outros setores</span><span><i style="background:var(--sem-dado)"></i>Sem um dos dois valores</span></div></div>
+<div><h3 id="olt"></h3><div id="olista"></div><p class="nota" id="on"></p></div></div>
+</section>
+</div>
 <div id="dados" hidden>
 <section class="cartao"><h2>Como ler</h2><ul>
 <li>Cada polígono é a soma de um setor censitário, não um domicílio.</li>
 <li>A renda é a do responsável pelo domicílio com rendimento, não a renda per capita.</li>
 <li>O indicador principal de esgoto conta a rede geral ou pluvial e a fossa ligada à rede. A fossa séptica sem ligação aparece em um indicador à parte, porque em área rural ela pode ser adequada.</li>
+<li>Na aba Relações, os grupos são separados pela mediana do recorte. Em água, esgoto e lixo, o corte é de no máximo 90% dos domicílios, para um setor com 98% de cobertura não entrar em “menos”.</li>
+<li>A correlação de Spearman compara a ordem dos setores, não os valores, e por isso não é distorcida por rendas muito altas. Cada par usa os setores com os dois valores, e com menos de 30 setores ela não é calculada.</li>
 <li>No histograma e nas caixas, cada setor conta uma vez. No resumo e no ranking, os setores maiores pesam mais. Por isso o setor do meio pode ser diferente do valor do município.</li>
 <li>Estar na rede não significa que o esgoto é tratado. O IBGE junta a rede de esgoto e a pluvial, de água da chuva, que pode desaguar direto em rio ou mar. A informação é declarada pelo morador.</li>
 <li>“Favelas e comunidades urbanas” e “urbano ou rural” seguem a classificação do IBGE para cada setor.</li>
@@ -108,18 +143,22 @@ const IND=[
 ['Cor ou raça',[['br','brancas','V01317'],['pr','pretas','V01318'],['pa','pardas','V01320'],['am','amarelas','V01319'],['ind','indígenas','V01321']].map(([id,a,v])=>({id,t:'Pessoas '+a,n:[v],d:['V0001']}))],
 ['Entorno',[{id:'arv',t:'Domicílios com árvore no entorno',n:['V05031','V05032','V05033'],d:['V05000']}]]];
 // Recorte: que setores entram no mapa, no resumo e no ranking. O curto completa os textos.
+// teto: maior corte aceito. Onde quase todos têm o serviço, a mediana chamaria 98% de "menos".
+// Indicadores da aba Relações: c completa "Menos ..." e "Mais ...", m é o nome curto na matriz.
+const VARS=[['rm','renda','Renda',1],['agua','água da rede','Água',0,90],['esg','esgoto na rede','Esgoto',0,90],['lixo','lixo coletado','Lixo',0,90],['ana','pessoas que não sabem ler','Não sabem ler'],['br','pessoas brancas','Brancas'],['pr','pessoas pretas','Pretas'],['pa','pessoas pardas','Pardas'],['mor','moradores por domicílio','Moradores/dom.'],['den','densidade','Densidade',1]].map(([id,c,m,log,teto])=>({id,c,m,log,teto}));
 const REC={
 todos:{t:'Todos',curto:'',ok:()=>true},
 urb:{t:'Só urbanos',curto:'setores urbanos',ok:i=>G.situ[i]==='Urbana'},
 rur:{t:'Só rurais',curto:'setores rurais',ok:i=>G.situ[i]==='Rural'},
 fav:{t:'Só favelas e comunidades',curto:'favelas e comunidades urbanas',ok:i=>!!G.fcu[i]},
 nfav:{t:'Fora de favelas',curto:'fora de favelas e comunidades urbanas',ok:i=>!G.fcu[i]}};
+const DIV=()=>dark()?['#f4a57e','#c9692e','#6e3a1f','#33353b','#1e5566','#3e97b0','#a6dce9']:['#8a3410','#c2571e','#edb48f','#d8dbdf','#9ccad6','#2f849e','#0b4558'];
 const RAMP=()=>dark()?['#12404e','#1d6378','#3a8ba3','#7dc0d2','#bfe3ec']:['#a9d3de','#6fb0c2','#3a8ba3','#0e5a73','#08394a'];
 const dark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||(getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
 const css=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
 
 // ---------- estado ----------
-let G={id:[],muni:[],bairro:[],situ:[],fcu:[],rings:[],names:{}},cols={},dic={},cur='rm',muni='*',brk=[],val=null,order=[],view={x:0,y:0,k:1},hover=-1,asc=false,igual=false,recorte='todos',fundo=[],cxModo='maior',cxTodos=false,custom={n:'',d:''},paths=new Map();
+let G={id:[],muni:[],bairro:[],situ:[],fcu:[],rings:[],names:{}},cols={},dic={},cur='rm',muni='*',brk=[],val=null,order=[],view={x:0,y:0,k:1},hover=-1,asc=false,igual=false,recorte='todos',fundo=[],cxModo='maior',cxTodos=false,tela='mapa',R2={x:'rm',y:'ana',q:0,todos:false,chave:'',disp:null,ids:[],pos:new Map(),grupo:null},custom={n:'',d:''},paths=new Map();
 // Do município escolhido: contornos detalhados e variáveis extras, pela posição do setor em G
 let fine=new Map(),ext={},loc=new Map(),temas=null;
 const col=v=>cols[v]||ext[v],at1=(v,i)=>cols[v]?cols[v][i]:ext[v]?.[loc.get(i)]??NaN;
@@ -232,13 +271,14 @@ function paint(){const r=devicePixelRatio||1,k=view.k;cx.setTransform(r,0,0,r,0,
  cx.lineWidth=seam/k;cx.strokeStyle=colr.bg;
  // Setores fora do recorte: só o contorno do território, sem valor.
  cx.fillStyle=colr.fora;for(const i of fundo)cx.fill(path(i),'evenodd');
- for(const i of order){const b=box(i);if(b[2]*k+view.x<0||b[0]*k+view.x>W||b[3]*k+view.y<0||b[1]*k+view.y>H)continue;const p=path(i);cx.fillStyle=isFinite(val[i])?fills[klass(val[i])]:colr.vazio;cx.fill(p,'evenodd');cx.stroke(p)}
+ for(const i of order){const b=box(i);if(b[2]*k+view.x<0||b[0]*k+view.x>W||b[3]*k+view.y<0||b[1]*k+view.y>H)continue;const p=path(i);cx.fillStyle=tela==='relacoes'?(!R2.grupo||R2.grupo[i]<0?colr.vazio:R2.grupo[i]===R2.q?colr.foco:colr.resto):isFinite(val[i])?fills[klass(val[i])]:colr.vazio;cx.fill(p,'evenodd');cx.stroke(p)}
  if(hover>=0){cx.lineWidth=2.5/k;cx.strokeStyle=colr.ink;cx.stroke(path(hover))}}
 function at(x,y){const X=(x-view.x)/view.k,Y=(y-view.y)/view.k;cx.setTransform(1,0,0,1,0,0);for(const i of order){const b=box(i);if(X>=b[0]&&X<=b[2]&&Y>=b[1]&&Y<=b[3]&&cx.isPointInPath(path(i),X,Y,'evenodd'))return i}return-1}
 function zoomAt(f,x=W/2,y=H/2){view.x=x-(x-view.x)*f;view.y=y-(y-view.y)*f;view.k*=f;draw()}
-function show(x,y){const i=at(x,y);if(i!==hover){hover=i;draw()}const t=$('tip');if(i<0){t.hidden=true;return}const d=def(),p=cols.V0001?.[i];
- t.innerHTML=`<strong>${esc(fmt(val[i],unit(d)))}</strong><br>${esc([...new Set([G.bairro[i],G.names[G.muni[i]]])].filter(Boolean).join(', '))}<br>${esc([G.fcu[i],G.situ[i]&&'Área '+G.situ[i].toLowerCase()].filter(Boolean).join(' · '))}${G.fcu[i]||G.situ[i]?'<br>':''}${isFinite(p)?p.toLocaleString('pt-BR')+' moradores<br>':''}Setor ${esc(G.id[i])}`;
+function show(x,y){const i=at(x,y);if(i!==hover){hover=i;draw();if(tela==='relacoes')R2.disp?.desenhar({marcado:R2.pos.get(i)??-1})}const t=$('tip');if(i<0){t.hidden=true;return}const d=def(),p=cols.V0001?.[i];
+ t.innerHTML=(tela==='relacoes'?doPar(i):`<strong>${esc(fmt(val[i],unit(d)))}</strong>`)+`<br>${esc([...new Set([G.bairro[i],G.names[G.muni[i]]])].filter(Boolean).join(', '))}<br>${esc([G.fcu[i],G.situ[i]&&'Área '+G.situ[i].toLowerCase()].filter(Boolean).join(' · '))}${G.fcu[i]||G.situ[i]?'<br>':''}${isFinite(p)?p.toLocaleString('pt-BR')+' moradores<br>':''}Setor ${esc(G.id[i])}`;
  t.hidden=false;t.style.left=Math.max(4,Math.min(x+14,W-t.offsetWidth-4))+'px';t.style.top=Math.max(4,y+t.offsetHeight+18>H?y-t.offsetHeight-12:y+16)+'px'}
+const doPar=i=>[R2.x,R2.y].map(id=>{const d=all().find(a=>a.id===id);return`${esc(d.t)}: <b>${esc(fmt(calc(d,i),unit(d)))}</b>`}).join('<br>');
 const pts=new Map();
 const pos=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,pos(e))};
@@ -249,8 +289,9 @@ cv.onpointerup=e=>{pts.delete(e.pointerId);show(...pos(e))};cv.onpointercancel=e
 cv.onpointerleave=e=>{if(!pts.size&&e.pointerType==='mouse'){hover=-1;$('tip').hidden=true;draw()}};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),...pos(e))},{passive:false});
 $('zin').onclick=()=>zoomAt(1.5);$('zout').onclick=()=>zoomAt(1/1.5);$('zfit').onclick=fit;
-const theme=()=>{colr={bg:css('--surface'),ink:css('--ink'),vazio:css('--sem-dado'),fora:css('--surface-2')}};
-const ro=new ResizeObserver(()=>{if(!$('stage').clientWidth)return;const r=devicePixelRatio||1,first=!W;W=$('stage').clientWidth;H=$('stage').clientHeight;cv.width=W*r;cv.height=H*r;first?fit():draw()});
+const theme=()=>{colr={bg:css('--surface'),ink:css('--ink'),vazio:css('--sem-dado'),fora:css('--surface-2'),foco:css('--s-mun'),resto:css('--seq-1')}};
+const medir=()=>{if(!$('stage').clientWidth)return;const r=devicePixelRatio||1,first=!W;W=$('stage').clientWidth;H=$('stage').clientHeight;cv.width=W*r;cv.height=H*r;first?fit():draw()};
+const ro=new ResizeObserver(medir);
 
 // ---------- tela ----------
 function ui(){
@@ -300,6 +341,65 @@ function refresh(){
  const compara=ok&&varios&&[...d.n,...(d.d||[]),...(d.w?[d.w]:[])].every(v=>cols[v]);
  const est=compara?resumir(d,todos):NaN,M=compara&&!doMeio(d)?grupos(d,todos,i=>G.muni[i]):[];
  resumo(d,u,ok,lugar,uf,est,M);rank(d,u,ok,uf,est,M);distrib(d,u,ok,lugar,uf,est,compara?todos:[]);theme();draw();
+ if(tela==='relacoes')relacoes();
+}
+// ---------- relações: matriz, dispersão e o grupo no mapa ----------
+const sinal=r=>(r<0?'−':'')+Math.abs(r).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const forca=r=>{const a=Math.abs(r);return a<.1?0:a<.3?1:a<.6?2:3},FORCA=['quase nenhuma','fraca','moderada','forte'];
+const V2=()=>VARS.map(v=>({...v,d:all().find(a=>a.id===v.id)})).filter(v=>has(v.d));
+const claro=h=>{const[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b>.207?'#0f1e33':'#fff'};
+function relacoes(){
+ $('vazio').hidden=order.length>0;if(!G.id.length)return;
+ const L=V2(),chave=[muni,recorte,Object.keys(cols).length].join();if(L.length<2)return;
+ if(R2.chave!==chave){R2.chave=chave;R2.cols=L.map(v=>Float64Array.from(order,i=>calc(v.d,i)));R2.mat=Graficos.spearman(R2.cols)}
+ for(const e of['x','y'])if(!L.some(v=>v.id===R2[e]))R2[e]=L.find(v=>v.id!==R2.x&&v.id!==R2.y).id;
+ const lugar=(muni==='*'?'Rio de Janeiro (estado)':G.names[muni])+(REC[recorte].curto?', '+REC[recorte].curto:'');$('monde').textContent=`${lugar} · ${num(order.length)} setores`;
+ for(const e of['x','y']){$('eixo'+e).innerHTML=L.map(v=>`<option value="${v.id}">${v.d.t}</option>`).join('');$('eixo'+e).value=R2[e]}
+ matriz(L);dispersar(L);
+}
+const par=(a,b)=>R2.mat[Math.max(a,b)][Math.min(a,b)];
+function matriz(L){
+ const D=DIV(),cor=r=>D[3+Math.sign(r)*forca(r)],ativo=(a,b)=>[L[a].id,L[b].id].sort().join()===[R2.x,R2.y].sort().join();
+ const dica=(a,b,p)=>`${L[a].m} e ${L[b].m}\n`+(isFinite(p.r)?`Correlação ${sinal(p.r)}: ${FORCA[forca(p.r)]}\n${num(p.n)} setores`:p.n<30?`Só ${p.n} setores com os dois valores. São precisos 30.`:'Um dos indicadores não varia aqui.');
+ const cel=(a,b)=>{const p=par(a,b),c=isFinite(p.r)?cor(p.r):'';return`<td><button type="button" data-a="${L[b].id}" data-b="${L[a].id}" aria-pressed="${ativo(a,b)}" data-dica="${esc(dica(a,b,p))}" aria-label="${esc(dica(a,b,p))}"${c?` style="background:${c};color:${claro(c)}"`:' disabled'}>${c?sinal(p.r):'–'}</button></td>`};
+ $('matriz').innerHTML=`<table><thead><tr><td></td>${L.slice(0,-1).map(v=>`<th scope="col"><span>${v.m}</span></th>`).join('')}</tr></thead><tbody>${L.slice(1).map((v,k)=>`<tr><th scope="row">${v.m}</th>${L.slice(0,k+1).map((_,b)=>cel(k+1,b)).join('')}</tr>`).join('')}</tbody></table>`;
+ const P=[];for(let a=1;a<L.length;a++)for(let b=0;b<a;b++)if(isFinite(par(a,b).r))P.push([a,b,par(a,b)]);P.sort((x,y)=>Math.abs(y[2].r)-Math.abs(x[2].r));
+ $('pares').innerHTML=P.slice(0,R2.todos?P.length:10).map(([a,b,p])=>`<button type="button" data-a="${L[b].id}" data-b="${L[a].id}" aria-pressed="${ativo(a,b)}"><span>${L[b].m} e ${L[a].m}</span><b style="background:${cor(p.r)};color:${claro(cor(p.r))}">${sinal(p.r)}</b></button>`).join('');
+ $('partodos').textContent=R2.todos?'Mostrar só 10':`Mostrar todos (${P.length})`;
+ $('mleg').innerHTML=['−1 a −0,6','−0,6 a −0,3','−0,3 a −0,1','−0,1 a 0,1','0,1 a 0,3','0,3 a 0,6','0,6 a 1'].map((t,k)=>`<div><i style="background:${D[k]}"></i>${t}</div>`).join('');
+}
+function dispersar(L){
+ const a=L.findIndex(v=>v.id===R2.x),b=L.findIndex(v=>v.id===R2.y),vx=L[a],vy=L[b],ux=unit(vx.d),uy=unit(vy.d),p=par(a,b),x=[],y=[],ids=[];
+ order.forEach((i,j)=>{const s=R2.cols[a][j],t=R2.cols[b][j];if(isFinite(s)&&isFinite(t)){x.push(s);y.push(t);ids.push(i)}});
+ R2.ids=ids;R2.pos=new Map(ids.map((i,j)=>[i,j]));R2.grupo=new Int8Array(G.id.length).fill(-1);R2.disp=null;
+ $('dt').textContent=vx.c[0].toUpperCase()+vx.c.slice(1)+' e '+vy.c;const tem=ids.length>0;for(const k of['disp','quads','lq','dleg'])$(k).hidden=!tem;
+ if(!tem){$('dfrase').textContent='Nenhum setor deste recorte tem os dois valores.';$('dn').textContent=$('os').textContent=$('olt').textContent=$('olista').textContent=$('on').textContent='';return}
+ const meio=(v,k)=>{const o=Float64Array.from(v).sort(),m=quantil(o,.5);return[Math.min(m,k.teto??m),o[0],m]},[mx,nx,rx]=meio(x,vx),[my,ny,ry]=meio(y,vy);
+ const corte=(k,c,m,u)=>`${k.m}: ${fmt(c,u)} (${c<m?'fixo; a mediana é '+fmt(m,u):'mediana'})`;
+ // Quem empata com a mediana fica no lado "mais", a não ser que ela seja o menor valor (muitos zeros).
+ const mais=(v,m,min)=>v>m||v===m&&m>min,quad=ids.map((i,j)=>R2.grupo[i]=(mais(y[j],my,ny)?0:2)+(mais(x[j],mx,nx)?1:0));
+ const f=forca(p.r);
+ $('dfrase').textContent=!isFinite(p.r)?`Só ${num(p.n)} setores têm os dois valores: pouco para medir a correlação.`:`Correlação de ${sinal(p.r)}, ${FORCA[f]}. `+(f?`Onde há mais ${vx.c}, ${f===1?'há uma leve tendência a':'costuma'} haver ${p.r>0?'mais':'menos'} ${vy.c}.`:'Os dois quase não andam juntos entre os setores.');
+ R2.disp=Graficos.dispersao($('disp'),{x,y,quad,logx:vx.log,logy:vy.log,mx,my,fmtx:v=>fmt(v,ux),fmty:v=>fmt(v,uy),tx:vx.d.t,ty:vy.d.t});
+ $('disp').setAttribute('aria-label',`Dispersão de ${num(ids.length)} setores: ${vx.d.t} e ${vy.d.t}. ${$('dfrase').textContent}`);
+ const pop=q=>ids.reduce((s,i,j)=>s+(quad[j]===q?cols.V0001?.[i]||0:0),0);
+ R2.nome=q=>`${q%2?'Mais':'Menos'} ${vx.c}, ${q<2?'mais':'menos'} ${vy.c}`;
+ $('quads').innerHTML=[0,1,2,3].map(q=>`<button type="button" data-q="${q}"><b>${R2.nome(q)}</b><span>${num(quad.filter(k=>k===q).length)} setores · ${num(pop(q))} moradores</span></button>`).join('');
+ const g=R2.disp.legenda(),r=RAMP();$('dleg').innerHTML=g.length?`<p class="nota">Setores em cada célula</p><div class="escala">${g.map(l=>`<div><i style="background:${r[l.k]}"></i>${l.t}</div>`).join('')}</div>`:'';$('dleg').hidden=!g.length;
+ $('dn').textContent=`${num(ids.length)} setores com os dois valores. As linhas tracejadas separam "menos" de "mais". ${corte(vx,mx,rx,ux)}. ${corte(vy,my,ry,uy)}.`+(R2.disp.fora?` ${num(R2.disp.fora)} valores muito distantes aparecem na borda.`:'');
+ const c=v=>css(v);R2.disp.desenhar({cor:{grade:c('--grid'),texto:c('--muted'),forte:c('--ink'),foco:c('--s-mun'),resto:c('--s-br'),fundo:c('--surface'),rampa:RAMP()},sel:R2.q});
+ onde();
+}
+// Grupo escolhido: botões, gráfico, mapa e lista mostram os mesmos setores.
+function onde(){
+ for(const b of $('quads').children)b.setAttribute('aria-pressed',+b.dataset.q===R2.q);R2.disp?.desenhar({sel:R2.q});draw();
+ const uf=muni==='*',g=new Map();let n=0,pop=0,todos=0;
+ for(const i of R2.ids){const m=cols.V0001?.[i]||0;todos+=m;if(R2.grupo[i]!==R2.q)continue;const k=uf?G.muni[i]:G.bairro[i]||'Sem bairro definido',e=g.get(k)||[0,0];e[0]+=m;e[1]++;g.set(k,e);n++;pop+=m}
+ const T=[...g].sort((a,b)=>b[1][0]-a[1][0]),mx=T[0]?.[1][0]||1,tag=uf?'button':'div';
+ $('os').textContent=`${R2.nome(R2.q)}: ${num(n)} setores e ${num(pop)} moradores`+(todos?`, ${fmt(pop/todos*100,'%')} dos moradores dos setores comparados`:'');
+ $('olt').textContent=n?`${uf?'Municípios':'Bairros ou distritos'} com mais moradores nesse grupo`:'Nenhum setor nesse grupo';
+ $('olista').innerHTML=T.slice(0,8).map(([k,[m,s]])=>`<${tag} class="r"${uf?` type="button" data-m="${esc(k)}"`:''}><span>${esc(uf?G.names[k]:k)} <small>${num(s)} ${s===1?'setor':'setores'}</small></span><b>${num(m)}</b><i aria-hidden="true"><u style="width:${m/mx*100}%"></u></i></${tag}>`).join('');
+ $('on').textContent=(T.length>8?`Mostrando 8 de ${T.length}. `:'')+(uf&&n?'Clique num município para abri-lo.':'');
 }
 const poucos=n=>n<POUCOS?`só ${n} ${n===1?'setor':'setores'} com dado`:'';
 // Histograma e caixas: aqui cada setor conta uma vez, sem peso pelo número de moradores.
@@ -356,11 +456,30 @@ function rank(d,u,ok,uf,est,M){
 function start(){paths=new Map;bbs=[];hover=-1;ui();fit()}
 const abrir=m=>{muni=$('muni').value=m;hover=-1;$('tip').hidden=true;refresh();fit();detail()};
 $('muni').onchange=e=>abrir(e.target.value);
-for(const k of['rank','caixas'])$(k).onclick=e=>{const b=e.target.closest('[data-m]');if(b){abrir(b.dataset.m);$('muni').focus();if(k==='caixas')scrollTo(0,0)}};
+for(const k of['rank','caixas','olista'])$(k).onclick=e=>{const b=e.target.closest('[data-m]');if(b){abrir(b.dataset.m);$('muni').focus();if(k==='caixas')scrollTo(0,0)}};
 $('cxtodos').onclick=()=>{cxTodos=!cxTodos;refresh()};
 const seg=(id,usar)=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const x of $(id).children)x.setAttribute('aria-pressed',x===b);usar(b.dataset.v);refresh()};
 seg('cls',v=>igual=v==='e');seg('ordem',v=>asc=v==='asc');seg('cxordem',v=>cxModo=v);
-const aba=()=>{const v=location.hash==='#ver-dados'?'dados':'mapa';for(const k of['mapa','dados'])$(k).hidden=k!==v;$('filtros').hidden=v!=='mapa';document.querySelectorAll('.abas a').forEach(a=>a.hash==='#ver-'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
+const trocar=(x,y)=>{R2.x=x;R2.y=y;const L=V2(),r=par(L.findIndex(v=>v.id===x),L.findIndex(v=>v.id===y)).r;
+ // Abre no grupo com menos do indicador horizontal que segue a tendência.
+ R2.q=r>0?2:0;relacoes()};
+for(const k of['matriz','pares'])$(k).onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,b:y}=b.dataset;trocar(a,y);$(k).querySelector(`[data-a="${a}"][data-b="${y}"]`)?.focus({preventScroll:true});if(innerWidth<=1000)$('cdisp').scrollIntoView()};
+$('partodos').onclick=()=>{R2.todos=!R2.todos;relacoes()};
+$('eixox').onchange=e=>trocar(e.target.value,e.target.value===R2.y?R2.x:R2.y);$('eixoy').onchange=e=>trocar(e.target.value===R2.x?R2.y:R2.x,e.target.value);
+$('quads').onclick=e=>{const b=e.target.closest('[data-q]');if(b){R2.q=+b.dataset.q;onde()}};
+{const c=$('disp'),xy=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ const marcar=i=>{if(i!==hover){hover=i;draw();R2.disp?.desenhar({marcado:R2.pos.get(i)??-1})}};
+ c.onpointermove=e=>{const D=R2.disp;if(!D)return;const q=xy(e),j=D.perto(...q),k=D.celula(...q),[dx,dy]=[R2.x,R2.y].map(id=>all().find(a=>a.id===id));marcar(j<0?-1:R2.ids[j]);
+  const t=j>=0?(i=>`${[G.bairro[i],G.names[G.muni[i]]].filter(Boolean).join(', ')}\n${dx.t}: ${fmt(calc(dx,i),unit(dx))}\n${dy.t}: ${fmt(calc(dy,i),unit(dy))}\nSetor ${G.id[i]}`)(R2.ids[j]):k?`${num(k.n)} ${k.n===1?'setor':'setores'}\n${dx.t}: ${faixa(...k.x,unit(dx))}\n${dy.t}: ${faixa(...k.y,unit(dy))}`:'';
+  if(t)c.dataset.dica=t;else delete c.dataset.dica};
+ c.onpointerleave=()=>{marcar(-1);delete c.dataset.dica};
+ c.onclick=e=>{const q=R2.disp?.quadrante(...xy(e));if(q>=0){R2.q=q;onde()}};
+ new ResizeObserver(()=>R2.disp?.desenhar()).observe(c)}
+const aba=()=>{const v={'#ver-dados':'dados','#ver-relacoes':'relacoes'}[location.hash]||'mapa';tela=v;for(const k of['mapa','relacoes','dados'])$(k).hidden=k!==v;$('filtros').hidden=v==='dados';$('filtros').dataset.tela=v;
+ // Há um mapa só: ele muda de aba junto com a pessoa.
+ const casa=v==='relacoes'?$('palco'):v==='mapa'?$('legend').parentNode:null;$('tip').hidden=true;hover=-1;
+ if(casa&&$('stage').parentNode!==casa){v==='mapa'?casa.insertBefore($('stage'),$('legend')):casa.append($('stage'));if(G.id.length){refresh();medir();fit()}}
+ document.querySelectorAll('.abas a').forEach(a=>a.hash==='#ver-'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
 addEventListener('hashchange',()=>{aba();scrollTo(0,0)});aba();
 $('recorte').onchange=e=>{recorte=e.target.value;hover=-1;$('tip').hidden=true;refresh()};
 $('ind').onchange=e=>{cur=e.target.value;$('any').hidden=cur!=='any';refresh();if(cur==='any')extras()};
